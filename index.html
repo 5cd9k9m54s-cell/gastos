@@ -495,7 +495,7 @@
     <div class="chips" id="chips"></div>
     <div class="field"><label>Nota (opcional)</label><input type="text" id="nota" placeholder="Ej: cena, gasolina, mercadona..."></div>
     <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
-    <div class="sheetActions"><button class="cancelBtn" id="cancelBtn">Cancelar</button><button class="saveBtn" id="saveBtn">Guardar</button></div>
+    <div class="sheetActions"><button class="cancelBtn" id="cancelBtn">Cancelar</button><button class="cancelBtn hidden" id="deleteBtn" style="background:var(--neg-soft); color:var(--neg); border:1px solid var(--neg-border);">Borrar</button><button class="saveBtn" id="saveBtn">Guardar</button></div>
   </div>
 </div>
 
@@ -735,12 +735,19 @@ function renderMov(){
 
   const miniBtn = $('cierreMiniBtn');
   const cerradoActual = cierres.find(c=>c.mes===mesKey);
+  const [yCierre, mCierre] = mesKey.split('-');
+  const ultimoDiaMes = new Date(parseInt(yCierre,10), parseInt(mCierre,10), 0);
+  const fechaCierre = ultimoDiaMes.toISOString().slice(0,10);
+  const nombreMesCierre = `${MESES[cursorMes.getMonth()].charAt(0) + MESES[cursorMes.getMonth()].slice(1).toLowerCase()} ${cursorMes.getFullYear()}`;
+  const notaCierre = `Cierre mes ${nombreMesCierre}`;
+
   if(cerradoActual){
     miniBtn.textContent = `✓ Mes cerrado (${fmt(cerradoActual.valor)}) · Reabrir`;
     miniBtn.classList.add('cerrado');
     miniBtn.onclick = ()=>{
-      if(confirm('¿Reabrir este mes? Se quitará del acumulado de ahorro.')){
+      if(confirm('¿Reabrir este mes? Se quitará del acumulado de ahorro y su apunte automático de la cuenta de ahorro.')){
         cierres = cierres.filter(c=>c.mes!==mesKey);
+        ahorro = ahorro.filter(a => !(a.nota === notaCierre && a.fecha.slice(0,7) === mesKey));
         guardarTodo(); renderMov();
       }
     };
@@ -748,7 +755,19 @@ function renderMov(){
     miniBtn.textContent = `Cerrar este mes (balance total: ${fmt(totalMesTodos.balance)})`;
     miniBtn.classList.remove('cerrado');
     miniBtn.onclick = ()=>{
-      cierres.push({ mes: mesKey, valor: round2(totalMesTodos.balance) });
+      const bal = round2(totalMesTodos.balance);
+      cierres = cierres.filter(c=>c.mes!==mesKey);
+      cierres.push({ mes: mesKey, valor: bal });
+      ahorro = ahorro.filter(a => !(a.nota === notaCierre && a.fecha.slice(0,7) === mesKey));
+      if(bal !== 0){
+        ahorro.push({
+          id: Date.now(),
+          tipo: bal > 0 ? 'in' : 'out',
+          monto: Math.abs(bal),
+          nota: notaCierre,
+          fecha: fechaCierre
+        });
+      }
       guardarTodo(); renderMov();
     };
   }
@@ -789,7 +808,7 @@ function renderMov(){
           </div>
           <div class="monto num ${m.tipo==='in'?'pos':'neg'}">${m.tipo==='in'?'+':'-'}${fmt(m.monto)}</div>`;
         it.addEventListener('click', ()=>{
-          if(confirm('¿Eliminar este movimiento?')){ movimientos = movimientos.filter(x=>x.id!==m.id); guardarTodo(); renderMov(); }
+          abrirSheet(m.tipo, m);
         });
         grp.appendChild(it);
       });
@@ -874,40 +893,82 @@ function setWhoModal(w){
   document.querySelectorAll('.whoOpt').forEach(o=>o.classList.toggle('active', o.dataset.who === w));
 }
 
-function abrirSheet(tipo){
-  modo = tipo; catSel = null;
-  setWhoModal(filtroWhoSel !== 'TODOS' ? filtroWhoSel : 'Ambos');
-  $('sheetTitle').textContent = tipo==='in' ? 'Nuevo ingreso' : 'Nuevo gasto';
-  $('amount').value=''; $('nota').value=''; $('fecha').value = new Date().toISOString().slice(0,10);
-  const cats = tipo==='in' ? config.catsIn : config.catsOut;
+let editId = null;
+
+function abrirSheet(tipo, item = null){
+  editId = item ? item.id : null;
+  modo = item ? item.tipo : tipo;
+  catSel = null;
+  setWhoModal(item ? (item.quien || 'Ambos') : (filtroWhoSel !== 'TODOS' ? filtroWhoSel : 'Ambos'));
+  $('sheetTitle').textContent = item
+    ? (modo==='in' ? 'Editar ingreso' : 'Editar gasto')
+    : (modo==='in' ? 'Nuevo ingreso' : 'Nuevo gasto');
+  $('amount').value = item ? item.monto.toFixed(2).replace('.', ',') : '';
+  $('nota').value = item ? (item.nota || '') : '';
+  $('fecha').value = item ? item.fecha : new Date().toISOString().slice(0,10);
+  $('deleteBtn').classList.toggle('hidden', !item);
+
+  const cats = [...(modo==='in' ? config.catsIn : config.catsOut)].sort((a,b)=>a.localeCompare(b, 'es', {sensitivity:'base'}));
   const chipsEl = $('chips'); chipsEl.innerHTML = '';
+  let chipActiva = null;
   cats.forEach(c=>{
     const chip = document.createElement('div'); chip.className = 'chip'; chip.textContent = c;
     chip.addEventListener('click', ()=>{ catSel = c; [...chipsEl.children].forEach(ch=>ch.classList.remove('active')); chip.classList.add('active'); });
     chipsEl.appendChild(chip);
+    if(item && item.categoria === c) chipActiva = chip;
   });
-  if(chipsEl.firstChild) chipsEl.firstChild.click();
+  if(chipActiva) chipActiva.click();
+  else if(chipsEl.firstChild) chipsEl.firstChild.click();
+
   $('overlay').classList.add('show');
   setTimeout(()=>$('amount').focus(), 200);
 }
 $('btnIn').addEventListener('click', ()=>abrirSheet('in'));
 $('btnOut').addEventListener('click', ()=>abrirSheet('out'));
-$('cancelBtn').addEventListener('click', ()=> $('overlay').classList.remove('show'));
-$('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') $('overlay').classList.remove('show'); });
+$('cancelBtn').addEventListener('click', ()=> { editId = null; $('overlay').classList.remove('show'); });
+$('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') { editId = null; $('overlay').classList.remove('show'); } });
+$('deleteBtn').addEventListener('click', ()=>{
+  if(!editId) return;
+  if(confirm('¿Eliminar este movimiento?')){
+    movimientos = movimientos.filter(x=>x.id!==editId);
+    editId = null;
+    guardarTodo();
+    $('overlay').classList.remove('show');
+    renderMov();
+  }
+});
 $('saveBtn').addEventListener('click', ()=>{
   const monto = round2(parseFloat($('amount').value.replace(',', '.').trim()));
   if(!monto || monto<=0){ alert('Introduce un importe válido.'); return; }
   if(!catSel){ alert('Elige una categoría.'); return; }
   const fechaVal = $('fecha').value || new Date().toISOString().slice(0,10);
-  movimientos.push({
-    id: Date.now(),
-    tipo: modo,
-    monto,
-    categoria: catSel,
-    quien: whoSel,
-    nota: $('nota').value.trim(),
-    fecha: fechaVal
-  });
+
+  if(editId !== null){
+    const idx = movimientos.findIndex(x=>x.id===editId);
+    if(idx !== -1){
+      movimientos[idx] = {
+        ...movimientos[idx],
+        tipo: modo,
+        monto,
+        categoria: catSel,
+        quien: whoSel,
+        nota: $('nota').value.trim(),
+        fecha: fechaVal
+      };
+    }
+    editId = null;
+  } else {
+    movimientos.push({
+      id: Date.now(),
+      tipo: modo,
+      monto,
+      categoria: catSel,
+      quien: whoSel,
+      nota: $('nota').value.trim(),
+      fecha: fechaVal
+    });
+  }
+
   cursorMes = new Date(fechaVal + 'T00:00:00'); cursorMes.setDate(1);
   guardarTodo(); $('overlay').classList.remove('show'); renderMov();
 });
