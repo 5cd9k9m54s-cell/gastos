@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F6F8FB">
+<title>Control Financiero · Raúl & Elena</title>
+<style>
+  :root{
+    --bg:#F5F7FA;
+    --panel:#FFFFFF;
+    --panel2:#F0F3F8;
+    --panel3:#F8FAFC;
+    --line:#E2E8F0;
+    --text:#0F172A;
+    --muted:#64748B;
+    --pos:#059669;
+    --pos-soft:#ECFDF5;
+    --pos-border:#A7F3D0;
+    --neg:#E11D48;
+    --neg-soft:#FFF1F2;
+    --neg-border:#FECDD3;
+    --amber:#D97706;
+    --amber-soft:#FFFBEB;
+    --amber-border:#FDE68A;
+    --blue:#2563EB;
+    --blue-soft:#EFF6FF;
+    --pink:#DB2777;
+    --pink-soft:#FDF2F8;
+    --purple:#7C3AED;
+    --purple-soft:#F5F3FF;
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.06);
+    --radius:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    padding-bottom:calc(86px + env(safe-area-inset-bottom));
+    overscroll-behavior-y:none;
+  }
+  .num{ font-family: ui-monospace, "SF Mono", "Menlo", monospace; font-variant-numeric: tabular-nums; }
+  .hidden{ display:none !important; }
+
+  header{
+    padding:calc(env(safe-area-inset-top) + 16px) 18px 12px;
+    display:flex; justify-content:space-between; align-items:center;
+    max-width:640px; margin:0 auto;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-badge{
+    width:36px; height:36px; border-radius:12px;
+    background:linear-gradient(135deg, #10B981 0%, #3B82F6 100%);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:13.5px; color:#FFFFFF;
+    box-shadow:0 4px 12px rgba(16, 185, 129, 0.25);
+  }
+  header h1{ font-size:16px; letter-spacing:-0.3px; color:var(--text); font-weight:700; margin:0; }
+  .sync-pill{
+    display:inline-block; margin-top:2px;
+    font-size:10.5px; padding:2px 8px; border-radius:20px; font-weight:600;
+    background:var(--panel); border:1px solid var(--line); color:var(--muted);
+  }
+  .sync-pill.cloud{ color:var(--pos); background:var(--pos-soft); border-color:var(--pos-border); }
+
+  .monthNav{
+    display:flex; align-items:center; gap:4px;
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; padding:4px 6px; box-shadow:var(--shadow-sm);
+  }
+  .monthNav button{ background:none; border:none; color:var(--text); font-size:17px; padding:2px 8px; cursor:pointer; border-radius:8px; }
+  .monthNav button:active{ background:var(--panel2); }
+  .monthNav span{ font-size:11.5px; color:var(--text); font-weight:700; letter-spacing:0.4px; text-transform:uppercase; min-width:92px; text-align:center; }
+
+  .container{ max-width:640px; margin:0 auto; }
+
+  /* Selector rápido de persona (Raúl / Elena / Ambos / Otros) */
+  .whoBar{
+    display:flex; gap:6px; padding:2px 16px 12px; overflow-x:auto;
+  }
+  .whoPill{
+    flex:1; min-width:fit-content; padding:8px 10px; border-radius:13px;
+    border:1px solid var(--line); background:var(--panel);
+    color:var(--muted); font-size:12.5px; font-weight:600;
+    text-align:center; cursor:pointer; transition:all .15s ease;
+    box-shadow:var(--shadow-sm);
+  }
+  .whoPill.active{
+    background:var(--text); color:#FFFFFF; border-color:var(--text);
+    box-shadow:0 4px 12px rgba(15, 23, 42, 0.14);
+  }
+
+  /* Tarjeta principal luminosa estilo Boti */
+  .panel{
+    margin:2px 16px 14px; padding:20px 18px;
+    background:var(--panel);
+    border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow-md);
+  }
+  .saldo-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .saldo-label{ font-size:11.5px; letter-spacing:0.6px; color:var(--muted); font-weight:700; text-transform:uppercase; }
+  .ritmo-badge{
+    font-size:11px; padding:4px 10px; border-radius:20px; font-weight:600;
+    background:var(--panel2); color:var(--muted); border:1px solid var(--line);
+  }
+  .ritmo-badge.good{ background:var(--pos-soft); color:var(--pos); border-color:var(--pos-border); }
+  .ritmo-badge.warn{ background:var(--neg-soft); color:var(--neg); border-color:var(--neg-border); }
+
+  .saldo{ font-size:38px; font-weight:800; margin:8px 0 16px; color:var(--pos); letter-spacing:-1px; }
+  .saldo.neg{ color:var(--neg); }
+  .stats{ display:flex; gap:10px; }
+  .stat{ flex:1; background:var(--panel3); border:1px solid var(--line); border-radius:15px; padding:12px 13px; }
+  .stat .l{ font-size:10.5px; letter-spacing:0.8px; color:var(--muted); text-transform:uppercase; font-weight:700; }
+  .stat .v{ font-size:17px; margin-top:4px; font-weight:700; }
+  .stat.in{ background:var(--pos-soft); border-color:var(--pos-border); }
+  .stat.in .v{ color:var(--pos); }
+  .stat.out{ background:var(--neg-soft); border-color:var(--neg-border); }
+  .stat.out .v{ color:var(--neg); }
+
+  .rank{ margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  .rank .rl{ font-size:10.5px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; margin-bottom:10px; font-weight:700; }
+  .rankrow{ display:flex; align-items:center; gap:9px; margin-bottom:9px; }
+  .rankrow .dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .rankrow .nm{ font-size:12.5px; flex:1.3; color:var(--text); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rankrow .bar{ height:7px; border-radius:5px; background:var(--panel2); flex:1.7; overflow:hidden; }
+  .rankrow .bar i{ display:block; height:100%; border-radius:5px; }
+  .rankrow .vv{ font-size:12px; color:var(--text); font-weight:600; min-width:68px; text-align:right; }
+
+  /* Entrada rápida estilo Boti */
+  .quickBox{
+    margin:0 16px 12px; display:flex; gap:8px;
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:15px; padding:6px 7px 6px 14px; align-items:center;
+    box-shadow:var(--shadow-sm);
+  }
+  .quickBox input{
+    flex:1; background:transparent; border:none; color:var(--text);
+    font-size:13.5px; outline:none; min-width:0;
+  }
+  .quickBox input::placeholder{ color:var(--muted); font-size:12.5px; }
+  .quickBox button{
+    background:var(--text); color:#FFFFFF; border:none;
+    border-radius:11px; padding:9px 14px; font-size:12.5px; font-weight:700; cursor:pointer;
+  }
+
+  .actions{ display:flex; gap:10px; padding:0 16px 12px; }
+  .actions button{
+    flex:1; padding:13px; border-radius:14px; border:1px solid var(--line);
+    font-size:14px; font-weight:700; background:var(--panel); color:var(--text); cursor:pointer;
+    box-shadow:var(--shadow-sm);
+  }
+  #btnIn, #btnAhIn{ background:var(--pos-soft); color:var(--pos); border-color:var(--pos-border); }
+  #btnOut{ background:var(--neg-soft); color:var(--neg); border-color:var(--neg-border); }
+  #btnAhOut{ background:var(--amber-soft); color:var(--amber); border-color:var(--amber-border); }
+
+  .cierreMiniRow{ padding:0 16px 12px; }
+  .cierreMiniRow button{
+    width:100%; padding:11px; border-radius:13px; border:1px solid var(--amber-border);
+    font-size:12.5px; font-weight:700; background:var(--amber-soft); color:var(--amber); cursor:pointer;
+  }
+  .cierreMiniRow button.cerrado{ color:var(--pos); border-color:var(--pos-border); background:var(--pos-soft); }
+
+  .filtroWrap{ padding:0 16px 12px; }
+  .filtroWrap select{
+    width:100%; background:var(--panel); border:1px solid var(--line);
+    border-radius:13px; padding:11px 12px; color:var(--text); font-size:13px; font-weight:500;
+    box-shadow:var(--shadow-sm);
+  }
+  .filtroTotal{ margin-top:8px; font-size:12.5px; color:var(--muted); text-align:center; }
+  .filtroTotal b{ color:var(--text); font-family: ui-monospace, monospace; }
+
+  .listwrap{ padding:0 16px 24px; }
+  .daygroup{ margin-bottom:18px; }
+  .daylabel{ font-size:11px; letter-spacing:0.9px; text-transform:uppercase; color:var(--muted); margin:0 0 8px 4px; font-weight:700; }
+  .item{
+    display:flex; align-items:center; gap:12px;
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:12px 14px; margin-bottom:8px; cursor:pointer;
+    box-shadow:var(--shadow-sm); transition:transform .1s ease;
+  }
+  .item:active{ transform:scale(0.99); }
+  .catIcon{
+    width:38px; height:38px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:17px; flex-shrink:0; background:var(--panel2);
+  }
+  .item .info{ flex:1; min-width:0; }
+  .item .topLine{ display:flex; align-items:center; gap:6px; }
+  .item .cat{ font-size:13.5px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .whoBadge{
+    font-size:10px; font-weight:700; padding:2px 7px; border-radius:8px;
+    text-transform:uppercase; letter-spacing:0.3px; flex-shrink:0;
+  }
+  .who-Raul{ background:var(--blue-soft); color:var(--blue); }
+  .who-Elena{ background:var(--pink-soft); color:var(--pink); }
+  .who-Ambos{ background:var(--pos-soft); color:var(--pos); }
+  .who-Otros{ background:var(--purple-soft); color:var(--purple); }
+
+  .item .nota{ font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .monto{ font-size:14.5px; font-weight:700; flex-shrink:0; }
+  .item .monto.pos{ color:var(--pos); } .item .monto.neg{ color:var(--neg); }
+  .empty{ text-align:center; color:var(--muted); font-size:13px; padding:34px 20px; background:var(--panel); border-radius:16px; border:1px dashed var(--line); }
+
+  .exportRow{ padding:0 16px 8px; }
+  .exportRow button{
+    width:100%; padding:11px; border-radius:13px; border:1px solid var(--line);
+    background:var(--panel); color:var(--muted); font-size:12.5px; font-weight:600; cursor:pointer;
+    box-shadow:var(--shadow-sm);
+  }
+  .exportRow.two{ display:flex; gap:8px; }
+  .exportRow.two button{ flex:1; }
+
+  .tabbar{
+    position:fixed; bottom:0; left:0; right:0; display:flex;
+    background:rgba(255,255,255,0.92); backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom)); z-index:30;
+  }
+  .tabbtn{
+    flex:1; background:none; border:none; color:var(--muted);
+    font-size:10.5px; letter-spacing:0.3px; padding:4px 0;
+    text-transform:uppercase; font-weight:700; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+  }
+  .tabbtn .ico{ font-size:17px; }
+  .tabbtn.active{ color:var(--pos); }
+
+  .cierrePanel{ margin:0 16px 14px; padding:18px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-sm); }
+  .cierrePanel h3{ font-size:11px; letter-spacing:1.1px; text-transform:uppercase; color:var(--muted); margin:0 0 12px; font-weight:700; }
+  .inicialRow{ display:flex; gap:8px; align-items:center; margin-bottom:14px; }
+  .inicialRow label{ font-size:12.5px; color:var(--muted); flex-shrink:0; }
+  .inicialRow input{ flex:1; background:var(--panel3); border:1px solid var(--line); border-radius:11px; padding:9px 11px; color:var(--text); font-size:14px; font-weight:600; text-align:right; }
+  .totalAcumRow{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+  .totalAcumRow .l{ font-size:11px; letter-spacing:1.1px; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .totalAcumRow .v{ font-size:21px; font-weight:800; color:var(--pos); }
+  .totalAcumRow .v.neg{ color:var(--neg); }
+
+  .anualRow{ display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); }
+  .anualRow:last-child{ border-bottom:none; }
+  .anualRow .nombre{ font-size:14px; font-weight:700; }
+  .anualRow .estado{ font-size:11.5px; color:var(--muted); }
+  .anualRow .valor{ font-size:15px; font-weight:700; }
+  .anualRow .valor.pos{ color:var(--pos); } .anualRow .valor.neg{ color:var(--neg); }
+  .cerrarBtn{ background:var(--amber); color:#FFFFFF; border:none; border-radius:10px; padding:7px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+
+  .settPanel{ padding:16px; }
+  .settSection{ margin-bottom:18px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm); }
+  .settSection h3{ font-size:11.5px; letter-spacing:1.1px; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:700; }
+  .settHelp{ font-size:12.5px; color:var(--muted); line-height:1.45; margin-bottom:12px; }
+  .catrow{ display:flex; align-items:center; gap:10px; background:var(--panel3); border:1px solid var(--line); border-radius:12px; padding:9px 12px; margin-bottom:7px; }
+  .catrow .dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .catrow span{ flex:1; font-size:13.5px; font-weight:500; }
+  .catrow button{ background:none; border:none; color:var(--neg); font-size:12.5px; font-weight:600; padding:4px 8px; cursor:pointer; }
+  .addcat{ display:flex; gap:8px; margin-top:8px; }
+  .addcat input{ flex:1; background:var(--panel3); border:1px solid var(--line); border-radius:11px; padding:10px 12px; color:var(--text); font-size:13.5px; }
+  .addcat button{ background:var(--text); color:#FFFFFF; border:none; border-radius:11px; padding:0 16px; font-weight:700; cursor:pointer; }
+  .footerlinks{ text-align:center; padding:10px 0 24px; }
+  .footerlinks button{ background:none; border:none; color:var(--muted); font-size:12px; text-decoration:underline; padding:6px 10px; cursor:pointer; }
+  .importMsg{ text-align:center; font-size:12.5px; font-weight:600; padding:6px 16px 10px; }
+  .importMsg.ok{ color:var(--pos); } .importMsg.err{ color:var(--neg); }
+
+  /* Comparativa */
+  .compPanel{ padding:16px; }
+  .compPanel h3{ font-size:11px; letter-spacing:1.1px; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:700; }
+  .compChips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:18px; }
+  .compChip{ padding:8px 12px; border-radius:20px; border:1px solid var(--line); font-size:12.5px; background:var(--panel); color:var(--muted); font-weight:500; cursor:pointer; box-shadow:var(--shadow-sm); }
+  .compChip.active{ color:#FFFFFF; background:var(--text); border-color:var(--text); font-weight:700; }
+  .compSlotRow{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .compSlotRow select{ flex:1; background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:10px 9px; color:var(--text); font-size:13px; box-shadow:var(--shadow-sm); }
+  .compSlotRow button{ background:none; border:none; color:var(--neg); font-size:18px; padding:2px 6px; flex-shrink:0; cursor:pointer; }
+  .addSlotBtn{ display:block; width:100%; background:var(--panel); border:1px solid var(--line); color:var(--muted); border-radius:11px; padding:10px; font-size:12.5px; font-weight:600; margin-bottom:18px; cursor:pointer; }
+  .compChart{ display:flex; align-items:flex-end; gap:10px; height:190px; padding:14px 8px 0; margin-bottom:10px; background:var(--panel); border:1px solid var(--line); border-radius:16px; }
+  .compBarWrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; padding-bottom:10px; }
+  .compBarVal{ font-size:10.5px; color:var(--text); font-weight:700; margin-bottom:4px; font-family:ui-monospace,monospace; white-space:nowrap; }
+  .compBar{ width:64%; border-radius:8px 8px 4px 4px; background:var(--pos); min-height:4px; }
+  .compBarLabel{ font-size:10px; color:var(--muted); font-weight:700; margin-top:8px; text-align:center; text-transform:uppercase; }
+  .compEmpty{ text-align:center; color:var(--muted); font-size:13px; padding:30px 10px; background:var(--panel); border-radius:16px; border:1px dashed var(--line); }
+
+  /* Modal / Bottom Sheet */
+  .overlay{ position:fixed; inset:0; background:rgba(15, 23, 42, 0.45); backdrop-filter:blur(4px); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+  .overlay.show{ display:flex; }
+  .sheet{
+    width:100%; max-width:640px; background:var(--panel); border-radius:24px 24px 0 0;
+    padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line); max-height:88vh; overflow-y:auto;
+    box-shadow:0 -10px 30px rgba(15, 23, 42, 0.12);
+  }
+  .sheet h2{ margin:0 0 12px; font-size:16px; font-weight:700; }
+  .amountRow{ display:flex; align-items:center; justify-content:center; margin:4px 0 16px; }
+  .amountRow span{ font-size:22px; color:var(--muted); margin-right:4px; font-weight:700; }
+  #amount, #amountAh{ background:transparent; border:none; color:var(--text); font-size:42px; font-weight:800; width:220px; text-align:center; outline:none; }
+
+  .whoSelectRow{ display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; margin-bottom:14px; }
+  .whoOpt{
+    padding:9px 6px; border-radius:12px; border:1px solid var(--line);
+    background:var(--panel3); color:var(--muted); font-size:12.5px;
+    font-weight:700; text-align:center; cursor:pointer;
+  }
+  .whoOpt.active[data-who="Raul"]{ background:var(--blue-soft); color:var(--blue); border-color:var(--blue); }
+  .whoOpt.active[data-who="Elena"]{ background:var(--pink-soft); color:var(--pink); border-color:var(--pink); }
+  .whoOpt.active[data-who="Ambos"]{ background:var(--pos-soft); color:var(--pos); border-color:var(--pos); }
+  .whoOpt.active[data-who="Otros"]{ background:var(--purple-soft); color:var(--purple); border-color:var(--purple); }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; }
+  .chip{ padding:7px 12px; border-radius:20px; border:1px solid var(--line); font-size:12.5px; background:var(--panel3); color:var(--muted); font-weight:500; cursor:pointer; }
+  .chip.active{ color:#FFFFFF; background:var(--text); border-color:var(--text); font-weight:700; }
+  .field{ margin-bottom:13px; }
+  .field label{ font-size:11px; letter-spacing:0.8px; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:6px; font-weight:700; }
+  .field input[type=text], .field input[type=date]{ width:100%; background:var(--panel3); border:1px solid var(--line); border-radius:12px; padding:11px 12px; color:var(--text); font-size:14px; }
+  .sheetActions{ display:flex; gap:10px; margin-top:8px; }
+  .sheetActions button{ flex:1; padding:14px; border-radius:14px; border:none; font-size:15px; font-weight:700; cursor:pointer; }
+  .cancelBtn{ background:var(--panel2); color:var(--muted); }
+  .saveBtn{ background:var(--pos); color:#FFFFFF; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<!-- ===== MOVIMIENTOS ===== -->
+<div id="viewMov">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">R&E</div>
+      <div>
+        <h1>Control Financiero</h1>
+        <span class="sync-pill" id="syncStatus">Historial cargado</span>
+      </div>
+    </div>
+    <div class="monthNav">
+      <button id="prevM">‹</button><span id="mesLabel"></span><button id="nextM">›</button>
+    </div>
+  </header>
+
+  <div class="whoBar" id="whoBar">
+    <div class="whoPill active" data-filter="TODOS">Todos</div>
+    <div class="whoPill" data-filter="Raul">Raúl</div>
+    <div class="whoPill" data-filter="Elena">Elena</div>
+    <div class="whoPill" data-filter="Ambos">Ambos</div>
+    <div class="whoPill" data-filter="Otros">Otros</div>
+  </div>
+
+  <div class="panel">
+    <div class="saldo-top">
+      <div class="saldo-label" id="saldoLabelTxt">Saldo del mes</div>
+      <div class="ritmo-badge" id="ritmoBadge"></div>
+    </div>
+    <div class="saldo num" id="saldoTxt">0,00 €</div>
+    <div class="stats">
+      <div class="stat in"><div class="l">Ingresos</div><div class="v num" id="inTxt">0,00 €</div></div>
+      <div class="stat out"><div class="l">Gastos</div><div class="v num" id="outTxt">0,00 €</div></div>
+    </div>
+    <div class="rank" id="rankWrap"><div class="rl">Top gastos del mes</div><div id="rankBody"></div></div>
+  </div>
+
+  <!-- Entrada rápida estilo Boti -->
+  <div class="quickBox">
+    <input type="text" id="quickInput" placeholder="Apunte rápido: ej. Mercadona 42,50 elena">
+    <button id="quickBtn">Añadir</button>
+  </div>
+
+  <div class="actions"><button id="btnIn">+ Ingreso</button><button id="btnOut">+ Gasto</button></div>
+
+  <div class="cierreMiniRow"><button id="cierreMiniBtn"></button></div>
+
+  <div class="filtroWrap">
+    <select id="filtroCat"><option value="">Filtrar por categoría (todas)</option></select>
+    <div class="filtroTotal hidden" id="filtroTotal"></div>
+  </div>
+
+  <div class="exportRow"><button id="exportMesBtn">⬇ Exportar este mes (CSV)</button></div>
+  <div class="listwrap" id="list"></div>
+</div>
+
+<!-- ===== AHORRO ===== -->
+<div id="viewAhorro" class="hidden">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">€</div>
+      <h1>Cuenta de Ahorro</h1>
+    </div>
+  </header>
+  <div class="panel">
+    <div class="saldo-label">Saldo hucha / movimientos ahorro</div>
+    <div class="saldo num" id="ahSaldoTxt">0,00 €</div>
+    <div class="stats">
+      <div class="stat in"><div class="l">Entradas</div><div class="v num" id="ahInTxt">0,00 €</div></div>
+      <div class="stat out"><div class="l">Salidas</div><div class="v num" id="ahOutTxt">0,00 €</div></div>
+    </div>
+  </div>
+  <div class="actions"><button id="btnAhIn">+ Entrada</button><button id="btnAhOut">+ Salida</button></div>
+  <div class="exportRow"><button id="exportAhorroMesBtn">⬇ Exportar movimientos de ahorro (CSV)</button></div>
+  <div class="listwrap" id="listAhorro"></div>
+
+  <div class="cierrePanel">
+    <h3>Ahorro acumulado (cierres mensuales)</h3>
+    <div class="inicialRow"><label>Ahorro inicial (antes de la app)</label><input type="text" inputmode="decimal" id="ahorroInicialInput" placeholder="0,00"></div>
+    <div class="totalAcumRow"><div class="l">Total acumulado</div><div class="v num" id="totalAcumTxt">0,00 €</div></div>
+  </div>
+  <div class="exportRow"><button id="exportCierresBtn">⬇ Exportar cierres mensuales (CSV)</button></div>
+
+  <div class="cierrePanel">
+    <h3>Cierre anual</h3>
+    <div id="anualBody"></div>
+  </div>
+  <div class="exportRow"><button id="exportAnualBtn">⬇ Exportar cierres anuales (CSV)</button></div>
+</div>
+
+<!-- ===== COMPARATIVA ===== -->
+<div id="viewComparativa" class="hidden">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">📊</div>
+      <h1>Comparativa de gastos</h1>
+    </div>
+  </header>
+  <div class="compPanel">
+    <h3>Categoría</h3>
+    <div class="compChips" id="compCatChips"></div>
+    <h3>Meses a comparar</h3>
+    <div id="compSlots"></div>
+    <button id="addSlotBtn" class="addSlotBtn">+ Añadir mes</button>
+    <div id="compChartWrap"></div>
+  </div>
+</div>
+
+<!-- ===== AJUSTES ===== -->
+<div id="viewAjustes" class="hidden">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">⚙</div>
+      <h1>Ajustes y Nube</h1>
+    </div>
+  </header>
+  <div class="settPanel">
+    <div class="settSection">
+      <h3>Conexión Supabase (Paso 2)</h3>
+      <div class="settHelp">
+        Cuando tengáis vuestro proyecto en <b>supabase.com</b>, pegad aquí la <b>Project URL</b> y la clave pública <b>anon key</b> para sincronizar en tiempo real entre el móvil de Raúl y el de Elena.
+      </div>
+      <div class="field"><label>Supabase Project URL</label><input type="text" id="sbUrlInput" placeholder="https://xxxxx.supabase.co"></div>
+      <div class="field"><label>Supabase Anon / Publishable Key</label><input type="text" id="sbKeyInput" placeholder="eyJhbGciOi..."></div>
+      <div class="exportRow two" style="padding:0;">
+        <button id="saveSbBtn" style="background:var(--pos); color:#FFFFFF; border:none;">Guardar conexión</button>
+        <button id="syncNowBtn">Sincronizar ahora</button>
+      </div>
+      <div class="importMsg hidden" id="sbMsg"></div>
+    </div>
+
+    <div class="settSection">
+      <h3>Categorías de gasto</h3>
+      <div id="catsOutList"></div>
+      <div class="addcat"><input type="text" id="newCatOut" placeholder="Nueva categoría de gasto"><button id="addCatOut">+</button></div>
+    </div>
+    <div class="settSection">
+      <h3>Categorías de ingreso</h3>
+      <div id="catsInList"></div>
+      <div class="addcat"><input type="text" id="newCatIn" placeholder="Nueva categoría de ingreso"><button id="addCatIn">+</button></div>
+    </div>
+  </div>
+  <div class="exportRow two" style="margin-bottom:8px;">
+    <button id="exportBtn">⬇ Exportar todo (JSON)</button>
+    <button id="importBtn">⬆ Importar JSON</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json" class="hidden">
+  <div class="importMsg hidden" id="importMsg"></div>
+  <div class="footerlinks"><button id="resetBtn">Restaurar backup inicial</button></div>
+</div>
+</div>
+
+<div class="tabbar">
+  <button class="tabbtn active" data-tab="mov"><span class="ico">💳</span>Movim.</button>
+  <button class="tabbtn" data-tab="ahorro"><span class="ico">🐷</span>Ahorro</button>
+  <button class="tabbtn" data-tab="comparativa"><span class="ico">📊</span>Comparar</button>
+  <button class="tabbtn" data-tab="ajustes"><span class="ico">⚙️</span>Ajustes</button>
+</div>
+
+<!-- Sheet Movimiento -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2 id="sheetTitle">Nuevo movimiento</h2>
+    <div class="amountRow"><span>€</span><input type="text" inputmode="decimal" id="amount" placeholder="0,00"></div>
+    <div class="field">
+      <label>¿Quién?</label>
+      <div class="whoSelectRow" id="whoSelectRow">
+        <div class="whoOpt" data-who="Raul">Raúl</div>
+        <div class="whoOpt" data-who="Elena">Elena</div>
+        <div class="whoOpt active" data-who="Ambos">Ambos</div>
+        <div class="whoOpt" data-who="Otros">Otros</div>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="field"><label>Nota (opcional)</label><input type="text" id="nota" placeholder="Ej: cena, gasolina, mercadona..."></div>
+    <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
+    <div class="sheetActions"><button class="cancelBtn" id="cancelBtn">Cancelar</button><button class="saveBtn" id="saveBtn">Guardar</button></div>
+  </div>
+</div>
+
+<!-- Sheet Ahorro -->
+<div class="overlay" id="overlayAh">
+  <div class="sheet">
+    <h2 id="sheetTitleAh">Nuevo movimiento de ahorro</h2>
+    <div class="amountRow"><span>€</span><input type="text" inputmode="decimal" id="amountAh" placeholder="0,00"></div>
+    <div class="field"><label>Motivo</label><input type="text" id="notaAh" placeholder="Ej: fondo emergencia, viaje..."></div>
+    <div class="field"><label>Fecha</label><input type="date" id="fechaAh"></div>
+    <div class="sheetActions"><button class="cancelBtn" id="cancelBtnAh">Cancelar</button><button class="saveBtn" id="saveBtnAh">Guardar</button></div>
+  </div>
+</div>
+
+<script>
+const INITIAL_BACKUP = {"config": {"catsOut": ["Vivienda / Alquiler", "Suministros (luz/agua/gas)", "Alimentación", "Restaurantes", "Vehículo (seguro/mantenimiento)", "Salud / Farmacia", "Gimnasio / Deporte", "Ropa / Calzado", "Ocio / Entretenimiento", "Suscripciones", "Educación / Formación", "Viajes", "Otros gastos", "Cuota / Hipoteca", "Facturas hogar (moviles/luz)", "Transporte / Combustible / peaje", "Trabajo", "Belleza", "boda", "Vacaciones"], "catsIn": ["Nómina", "Pensión / Prestación", "Alquiler recibido", "Freelance / Extra", "Ayudas / Subvenciones", "Intereses / Dividendos", "Otros ingresos", "Familiares", "Freelance / Extra / vinted", "ayudas / Subvenciones / declaración", "devoluciones"]}, "movimientos": [{"id": 1000, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "factura moviles", "fecha": "2026-05-01"}, {"id": 1001, "tipo": "out", "monto": 65.0, "categoria": "Educación / Formación", "quien": "Ambos", "nota": "corporepol", "fecha": "2026-05-01"}, {"id": 1002, "tipo": "out", "monto": 6.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "netflix", "fecha": "2026-05-01"}, {"id": 1003, "tipo": "out", "monto": 96.48, "categoria": "Salud / Farmacia", "quien": "Elena", "nota": "dentista elena", "fecha": "2026-05-01"}, {"id": 1004, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Raul", "nota": "dentista raul", "fecha": "2026-05-01"}, {"id": 1005, "tipo": "out", "monto": 1926.5, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "cuota casa", "fecha": "2026-05-01"}, {"id": 1006, "tipo": "in", "monto": 2312.05, "categoria": "Nómina", "quien": "Elena", "nota": "nomina elena", "fecha": "2026-05-01"}, {"id": 1007, "tipo": "in", "monto": 1856.5, "categoria": "Nómina", "quien": "Raul", "nota": "nomina raul", "fecha": "2026-05-01"}, {"id": 1008, "tipo": "out", "monto": 120.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "pueblo fiesta", "fecha": "2026-05-01"}, {"id": 1009, "tipo": "out", "monto": 50.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "gasolina raul", "fecha": "2026-05-01"}, {"id": 1010, "tipo": "in", "monto": 60.0, "categoria": "Familiares", "quien": "Raul", "nota": "padres raul", "fecha": "2026-05-01"}, {"id": 1011, "tipo": "out", "monto": 13.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "peaje", "fecha": "2026-05-01"}, {"id": 1012, "tipo": "out", "monto": 14.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "copas vintri", "fecha": "2026-05-01"}, {"id": 1013, "tipo": "out", "monto": 0.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "peaje", "fecha": "2026-05-01"}, {"id": 1014, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "transporte", "fecha": "2026-05-01"}, {"id": 1015, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno elena", "fecha": "2026-05-01"}, {"id": 1016, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "peaje", "fecha": "2026-05-01"}, {"id": 1017, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno elena", "fecha": "2026-05-01"}, {"id": 1018, "tipo": "in", "monto": 15.5, "categoria": "Freelance / Extra / vinted", "quien": "Ambos", "nota": "vinted", "fecha": "2026-05-01"}, {"id": 1019, "tipo": "out", "monto": 41.39, "categoria": "Alimentación", "quien": "Ambos", "nota": "compra ahorra mas", "fecha": "2026-05-01"}, {"id": 1020, "tipo": "out", "monto": 0.75, "categoria": "Trabajo", "quien": "Ambos", "nota": "descafeinado", "fecha": "2026-05-01"}, {"id": 1021, "tipo": "out", "monto": 40.1, "categoria": "Ocio / Entretenimiento", "quien": "Raul", "nota": "raul con la chupipandi", "fecha": "2026-05-01"}, {"id": 1022, "tipo": "in", "monto": 24.96, "categoria": "devoluciones", "quien": "Ambos", "nota": "devolución pastilla medico", "fecha": "2026-05-01"}, {"id": 1023, "tipo": "out", "monto": 20.0, "categoria": "Vehículo (seguro/mantenimiento)", "quien": "Ambos", "nota": "impuesto circulación", "fecha": "2026-05-01"}, {"id": 1024, "tipo": "in", "monto": 8.72, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "Trade republic raul", "fecha": "2026-05-01"}, {"id": 1025, "tipo": "in", "monto": 14.98, "categoria": "Intereses / Dividendos", "quien": "Elena", "nota": "Trade republic elena", "fecha": "2026-05-01"}, {"id": 1026, "tipo": "in", "monto": 1028.97, "categoria": "ayudas / Subvenciones / declaración", "quien": "Elena", "nota": "Seguro elena accidente", "fecha": "2026-05-01"}, {"id": 1027, "tipo": "out", "monto": 2.08, "categoria": "Restaurantes", "quien": "Elena", "nota": "desayuno elena", "fecha": "2026-05-01"}, {"id": 1028, "tipo": "out", "monto": 5.65, "categoria": "Restaurantes", "quien": "Elena", "nota": "Cena elena chino", "fecha": "2026-05-01"}, {"id": 1029, "tipo": "out", "monto": 8.36, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Cachimba compañeros trabajo", "fecha": "2026-05-01"}, {"id": 1030, "tipo": "out", "monto": 3.75, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Tinto de verano con compañeros", "fecha": "2026-05-01"}, {"id": 1031, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "peaje", "fecha": "2026-05-01"}, {"id": 1032, "tipo": "out", "monto": 13.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "peaje pueblo", "fecha": "2026-05-01"}, {"id": 1033, "tipo": "out", "monto": 30.3, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "comida compañeros de trabajo elena", "fecha": "2026-05-01"}, {"id": 1034, "tipo": "out", "monto": 1.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "peaje", "fecha": "2026-05-01"}, {"id": 1035, "tipo": "out", "monto": 1.9, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "amigas elena te verde", "fecha": "2026-05-01"}, {"id": 1036, "tipo": "out", "monto": 9.85, "categoria": "Belleza", "quien": "Ambos", "nota": "Polvos pelo", "fecha": "2026-05-01"}, {"id": 1037, "tipo": "out", "monto": 11.59, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-05-01"}, {"id": 1038, "tipo": "out", "monto": 5.1, "categoria": "Alimentación", "quien": "Ambos", "nota": "Megafruta", "fecha": "2026-05-01"}, {"id": 1039, "tipo": "out", "monto": 1.05, "categoria": "Trabajo", "quien": "Elena", "nota": "Palmerita elena", "fecha": "2026-05-01"}, {"id": 1040, "tipo": "out", "monto": 1.35, "categoria": "Trabajo", "quien": "Ambos", "nota": "Cafe con roman", "fecha": "2026-05-01"}, {"id": 1041, "tipo": "out", "monto": 18.89, "categoria": "Alimentación", "quien": "Ambos", "nota": "Compra mercadona", "fecha": "2026-05-01"}, {"id": 1042, "tipo": "out", "monto": 1.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-05-01"}, {"id": 1043, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-05-01"}, {"id": 1044, "tipo": "out", "monto": 19.24, "categoria": "Belleza", "quien": "Elena", "nota": "Primo elena", "fecha": "2026-05-01"}, {"id": 1045, "tipo": "in", "monto": 150.0, "categoria": "Familiares", "quien": "Raul", "nota": "Padres raul venta oro", "fecha": "2026-05-01"}, {"id": 1046, "tipo": "out", "monto": 3.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-05-01"}, {"id": 1047, "tipo": "out", "monto": 1.05, "categoria": "Trabajo", "quien": "Elena", "nota": "Palmerita elena", "fecha": "2026-05-01"}, {"id": 1048, "tipo": "out", "monto": 2.69, "categoria": "Trabajo", "quien": "Raul", "nota": "Helados raul", "fecha": "2026-05-01"}, {"id": 1049, "tipo": "out", "monto": 5.65, "categoria": "Alimentación", "quien": "Ambos", "nota": "Chino pizza", "fecha": "2026-05-01"}, {"id": 1050, "tipo": "out", "monto": 1.05, "categoria": "Trabajo", "quien": "Elena", "nota": "Palmerita elena", "fecha": "2026-05-01"}, {"id": 1051, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno elena", "fecha": "2026-05-01"}, {"id": 1052, "tipo": "out", "monto": 40.1, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-05-01"}, {"id": 1053, "tipo": "out", "monto": 2.06, "categoria": "Trabajo", "quien": "Raul", "nota": "Helados raul", "fecha": "2026-05-01"}, {"id": 1054, "tipo": "out", "monto": 4.99, "categoria": "Alimentación", "quien": "Ambos", "nota": "Uber eats premium", "fecha": "2026-05-01"}, {"id": 1055, "tipo": "out", "monto": 13.28, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pollo uber eats", "fecha": "2026-05-01"}, {"id": 1056, "tipo": "out", "monto": 1.8, "categoria": "Trabajo", "quien": "Ambos", "nota": "vending", "fecha": "2026-05-01"}, {"id": 1057, "tipo": "out", "monto": 79.99, "categoria": "Alimentación", "quien": "Ambos", "nota": "Carrefour", "fecha": "2026-05-01"}, {"id": 1058, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "gasolina raul", "fecha": "2026-05-01"}, {"id": 1059, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina elena", "fecha": "2026-05-01"}, {"id": 1060, "tipo": "out", "monto": 15.5, "categoria": "Belleza", "quien": "Raul", "nota": "Peluqueria raul", "fecha": "2026-05-01"}, {"id": 1061, "tipo": "out", "monto": 9.99, "categoria": "Belleza", "quien": "Raul", "nota": "Canas raul", "fecha": "2026-05-01"}, {"id": 1062, "tipo": "in", "monto": 11.5, "categoria": "Freelance / Extra / vinted", "quien": "Ambos", "nota": "vinted", "fecha": "2026-05-01"}, {"id": 1063, "tipo": "out", "monto": 20.1, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-05-01"}, {"id": 1064, "tipo": "out", "monto": 2.38, "categoria": "Trabajo", "quien": "Raul", "nota": "Super raul", "fecha": "2026-05-01"}, {"id": 1065, "tipo": "out", "monto": 20.0, "categoria": "Belleza", "quien": "Elena", "nota": "Cejas elena", "fecha": "2026-05-01"}, {"id": 1066, "tipo": "out", "monto": 13.47, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-05-01"}, {"id": 1067, "tipo": "out", "monto": 9.0, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "Amigas elena", "fecha": "2026-05-01"}, {"id": 1068, "tipo": "out", "monto": 3.0, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "Amigas elena", "fecha": "2026-05-01"}, {"id": 1069, "tipo": "out", "monto": 25.67, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-05-01"}, {"id": 1070, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-05-01"}, {"id": 1071, "tipo": "out", "monto": 3.59, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul trabajo", "fecha": "2026-05-01"}, {"id": 1072, "tipo": "out", "monto": 1.5, "categoria": "Trabajo", "quien": "Ambos", "nota": "Peajes", "fecha": "2026-05-01"}, {"id": 1073, "tipo": "out", "monto": 7.04, "categoria": "Alimentación", "quien": "Ambos", "nota": "Coviran", "fecha": "2026-05-01"}, {"id": 1074, "tipo": "out", "monto": 12.11, "categoria": "Alimentación", "quien": "Ambos", "nota": "Coviran", "fecha": "2026-05-01"}, {"id": 1075, "tipo": "out", "monto": 10.0, "categoria": "Otros gastos", "quien": "Elena", "nota": "Libro elena", "fecha": "2026-05-01"}, {"id": 1076, "tipo": "out", "monto": 1.5, "categoria": "Trabajo", "quien": "Ambos", "nota": "Desayuno con roman", "fecha": "2026-05-01"}, {"id": 1077, "tipo": "out", "monto": 8.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Cafes", "fecha": "2026-05-01"}, {"id": 1078, "tipo": "out", "monto": 3.7, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Parkimetro", "fecha": "2026-05-01"}, {"id": 1079, "tipo": "out", "monto": 19.45, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pollo", "fecha": "2026-05-01"}, {"id": 1080, "tipo": "out", "monto": 17.94, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-05-01"}, {"id": 1081, "tipo": "out", "monto": 52.0, "categoria": "Belleza", "quien": "Elena", "nota": "Amazon cejas elena", "fecha": "2026-05-01"}, {"id": 1082, "tipo": "out", "monto": 1.75, "categoria": "Otros gastos", "quien": "Ambos", "nota": "Funda movil", "fecha": "2026-05-01"}, {"id": 1083, "tipo": "out", "monto": 350.0, "categoria": "boda", "quien": "Ambos", "nota": "fotografo", "fecha": "2026-05-01"}, {"id": 1084, "tipo": "out", "monto": 24.0, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "Amigas elena", "fecha": "2026-05-01"}, {"id": 1085, "tipo": "out", "monto": 6.35, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "Tabaco elena", "fecha": "2026-05-01"}, {"id": 1086, "tipo": "out", "monto": 79.2, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Comida con pitu", "fecha": "2026-05-01"}, {"id": 1087, "tipo": "out", "monto": 10.89, "categoria": "Alimentación", "quien": "Ambos", "nota": "Burger king", "fecha": "2026-05-01"}, {"id": 1088, "tipo": "in", "monto": 169.11, "categoria": "ayudas / Subvenciones / declaración", "quien": "Raul", "nota": "hacienda raul", "fecha": "2026-05-01"}, {"id": 1089, "tipo": "in", "monto": 249.21, "categoria": "ayudas / Subvenciones / declaración", "quien": "Elena", "nota": "hacienda elena", "fecha": "2026-05-01"}, {"id": 1090, "tipo": "in", "monto": 1776.68, "categoria": "Nómina", "quien": "Raul", "nota": "Nomina raul", "fecha": "2026-06-01"}, {"id": 1091, "tipo": "in", "monto": 2491.82, "categoria": "Nómina", "quien": "Elena", "nota": "Nomina elena", "fecha": "2026-06-01"}, {"id": 1092, "tipo": "in", "monto": 400.0, "categoria": "Otros ingresos", "quien": "Ambos", "nota": "boda jutidh", "fecha": "2026-06-01"}, {"id": 1093, "tipo": "out", "monto": 400.0, "categoria": "Otros gastos", "quien": "Otros", "nota": "boda judith", "fecha": "2026-06-01"}, {"id": 1094, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "factura moviles", "fecha": "2026-06-01"}, {"id": 1095, "tipo": "out", "monto": 65.0, "categoria": "Educación / Formación", "quien": "Ambos", "nota": "corporepol", "fecha": "2026-06-01"}, {"id": 1096, "tipo": "out", "monto": 8.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "netflix", "fecha": "2026-06-01"}, {"id": 1097, "tipo": "out", "monto": 96.48, "categoria": "Salud / Farmacia", "quien": "Elena", "nota": "dentista elena", "fecha": "2026-06-01"}, {"id": 1098, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Raul", "nota": "dentista raul", "fecha": "2026-06-01"}, {"id": 1099, "tipo": "out", "monto": 1926.5, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "cuota casa", "fecha": "2026-06-01"}, {"id": 1100, "tipo": "out", "monto": 135.29, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-06-01"}, {"id": 1101, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-06-01"}, {"id": 1102, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-06-01"}, {"id": 1103, "tipo": "out", "monto": 3.5, "categoria": "Trabajo", "quien": "Ambos", "nota": "Helados", "fecha": "2026-06-01"}, {"id": 1104, "tipo": "out", "monto": 20.96, "categoria": "Belleza", "quien": "Ambos", "nota": "", "fecha": "2026-06-01"}, {"id": 1105, "tipo": "out", "monto": 3.22, "categoria": "Trabajo", "quien": "Ambos", "nota": "MCdonald´s", "fecha": "2026-06-01"}, {"id": 1106, "tipo": "out", "monto": 7.66, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "quedada con lolo", "fecha": "2026-06-01"}, {"id": 1107, "tipo": "out", "monto": 38.9, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "rancho", "fecha": "2026-06-01"}, {"id": 1108, "tipo": "out", "monto": 15.5, "categoria": "Otros gastos", "quien": "Otros", "nota": "regalo judith", "fecha": "2026-06-01"}, {"id": 1109, "tipo": "in", "monto": 10.92, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "trade republic raul", "fecha": "2026-06-01"}, {"id": 1110, "tipo": "in", "monto": 17.52, "categoria": "Intereses / Dividendos", "quien": "Elena", "nota": "trade republic elena", "fecha": "2026-06-01"}, {"id": 1111, "tipo": "out", "monto": 8.51, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Cabify", "fecha": "2026-06-01"}, {"id": 1112, "tipo": "out", "monto": 373.0, "categoria": "boda", "quien": "Ambos", "nota": "Teo boda dj", "fecha": "2026-06-01"}, {"id": 1113, "tipo": "out", "monto": 4.0, "categoria": "Trabajo", "quien": "Elena", "nota": "Cafe elena", "fecha": "2026-06-01"}, {"id": 1114, "tipo": "out", "monto": 107.0, "categoria": "Vehículo (seguro/mantenimiento)", "quien": "Raul", "nota": "Mantenimiento coche raul", "fecha": "2026-06-01"}, {"id": 1115, "tipo": "out", "monto": 2.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-06-01"}, {"id": 1116, "tipo": "out", "monto": 4.0, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul", "fecha": "2026-06-01"}, {"id": 1117, "tipo": "out", "monto": 1.75, "categoria": "Alimentación", "quien": "Ambos", "nota": "Casa elias", "fecha": "2026-06-01"}, {"id": 1118, "tipo": "out", "monto": 32.95, "categoria": "Vehículo (seguro/mantenimiento)", "quien": "Raul", "nota": "Itv raul", "fecha": "2026-06-01"}, {"id": 1119, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina elena", "fecha": "2026-06-01"}, {"id": 1120, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Abono transporte", "fecha": "2026-06-01"}, {"id": 1121, "tipo": "out", "monto": 31.4, "categoria": "Belleza", "quien": "Ambos", "nota": "Maquillaje", "fecha": "2026-06-01"}, {"id": 1122, "tipo": "out", "monto": 55.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina Raul", "fecha": "2026-06-01"}, {"id": 1123, "tipo": "in", "monto": 20.0, "categoria": "Familiares", "quien": "Otros", "nota": "Abuelos", "fecha": "2026-06-01"}, {"id": 1124, "tipo": "out", "monto": 12.0, "categoria": "Otros gastos", "quien": "Raul", "nota": "DNI Raul", "fecha": "2026-06-01"}, {"id": 1125, "tipo": "out", "monto": 2.0, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul", "fecha": "2026-06-01"}, {"id": 1126, "tipo": "out", "monto": 42.0, "categoria": "Belleza", "quien": "Elena", "nota": "Uñas elena", "fecha": "2026-06-01"}, {"id": 1127, "tipo": "out", "monto": 15.5, "categoria": "Belleza", "quien": "Raul", "nota": "Pelo raul", "fecha": "2026-06-01"}, {"id": 1128, "tipo": "out", "monto": 5.24, "categoria": "Alimentación", "quien": "Ambos", "nota": "Coviran", "fecha": "2026-06-01"}, {"id": 1129, "tipo": "out", "monto": 3.4, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-06-01"}, {"id": 1130, "tipo": "out", "monto": 131.04, "categoria": "Vehículo (seguro/mantenimiento)", "quien": "Elena", "nota": "Itv elena", "fecha": "2026-06-01"}, {"id": 1131, "tipo": "out", "monto": 75.0, "categoria": "Viajes", "quien": "Ambos", "nota": "Hotel", "fecha": "2026-06-01"}, {"id": 1132, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina Raul", "fecha": "2026-06-01"}, {"id": 1133, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina Raul", "fecha": "2026-06-01"}, {"id": 1134, "tipo": "out", "monto": 19.17, "categoria": "Alimentación", "quien": "Ambos", "nota": "Compra carrefour", "fecha": "2026-06-01"}, {"id": 1135, "tipo": "out", "monto": 13.96, "categoria": "Alimentación", "quien": "Ambos", "nota": "Compra coviran", "fecha": "2026-06-01"}, {"id": 1136, "tipo": "out", "monto": 12.4, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Bar viaje", "fecha": "2026-06-01"}, {"id": 1137, "tipo": "out", "monto": 17.95, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Bar viaje", "fecha": "2026-06-01"}, {"id": 1138, "tipo": "out", "monto": 4.0, "categoria": "Trabajo", "quien": "Raul", "nota": "cafe raul", "fecha": "2026-06-01"}, {"id": 1139, "tipo": "out", "monto": 0.58, "categoria": "Trabajo", "quien": "Raul", "nota": "pan raul", "fecha": "2026-06-01"}, {"id": 1140, "tipo": "out", "monto": 9.25, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-06-01"}, {"id": 1141, "tipo": "out", "monto": 4.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "uber eats", "fecha": "2026-06-01"}, {"id": 1142, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "peaje", "fecha": "2026-06-01"}, {"id": 1143, "tipo": "out", "monto": 14.42, "categoria": "Alimentación", "quien": "Ambos", "nota": "Coviran", "fecha": "2026-06-01"}, {"id": 1144, "tipo": "out", "monto": 4.03, "categoria": "Trabajo", "quien": "Raul", "nota": "corte raul", "fecha": "2026-06-01"}, {"id": 1145, "tipo": "out", "monto": 4.1, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno nita", "fecha": "2026-06-01"}, {"id": 1146, "tipo": "out", "monto": 67.49, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-06-01"}, {"id": 1147, "tipo": "out", "monto": 15.0, "categoria": "Ropa / Calzado", "quien": "Ambos", "nota": "Primark", "fecha": "2026-06-01"}, {"id": 1148, "tipo": "out", "monto": 33.8, "categoria": "Alimentación", "quien": "Ambos", "nota": "Foster", "fecha": "2026-06-01"}, {"id": 1149, "tipo": "out", "monto": 5.72, "categoria": "Alimentación", "quien": "Ambos", "nota": "Compra Coviran", "fecha": "2026-06-01"}, {"id": 1150, "tipo": "out", "monto": 19.3, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Quedada con celia", "fecha": "2026-06-01"}, {"id": 1151, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina elena", "fecha": "2026-06-01"}, {"id": 1152, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-06-01"}, {"id": 1153, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-06-01"}, {"id": 1154, "tipo": "out", "monto": 13.6, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-06-01"}, {"id": 1155, "tipo": "out", "monto": 8.52, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-06-01"}, {"id": 1156, "tipo": "in", "monto": 436.5, "categoria": "Otros ingresos", "quien": "Ambos", "nota": "Dinero de revolut", "fecha": "2026-06-01"}, {"id": 1157, "tipo": "out", "monto": 880.0, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "Persianas", "fecha": "2026-06-01"}, {"id": 1158, "tipo": "out", "monto": 2.75, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul", "fecha": "2026-06-01"}, {"id": 1159, "tipo": "out", "monto": 6.1, "categoria": "Trabajo", "quien": "Ambos", "nota": "Heladooo", "fecha": "2026-06-01"}, {"id": 1160, "tipo": "out", "monto": 5.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-06-01"}, {"id": 1161, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Ambos", "nota": "Desayuno", "fecha": "2026-06-01"}, {"id": 1162, "tipo": "out", "monto": 1.8, "categoria": "Trabajo", "quien": "Raul", "nota": "Vending raul", "fecha": "2026-06-01"}, {"id": 1163, "tipo": "out", "monto": 60.0, "categoria": "Belleza", "quien": "Ambos", "nota": "Lifting pestañas", "fecha": "2026-06-01"}, {"id": 1164, "tipo": "out", "monto": 15.0, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pollo asado", "fecha": "2026-06-01"}, {"id": 1165, "tipo": "out", "monto": 40.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Regalo Nati", "fecha": "2026-06-01"}, {"id": 1166, "tipo": "out", "monto": 50.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina Raul", "fecha": "2026-06-01"}, {"id": 1167, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono transporte", "fecha": "2026-06-01"}, {"id": 1168, "tipo": "out", "monto": 28.67, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina nita", "fecha": "2026-06-01"}, {"id": 1169, "tipo": "out", "monto": 4.1, "categoria": "Trabajo", "quien": "Raul", "nota": "vengding raul", "fecha": "2026-06-01"}, {"id": 1170, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Raul", "nota": "raul", "fecha": "2026-06-01"}, {"id": 1171, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Elena", "nota": "elena", "fecha": "2026-06-01"}, {"id": 1172, "tipo": "out", "monto": 8.62, "categoria": "Trabajo", "quien": "Elena", "nota": "elena comida trabajo", "fecha": "2026-06-01"}, {"id": 1173, "tipo": "out", "monto": 1.44, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul", "fecha": "2026-06-01"}, {"id": 1174, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "factura moviles", "fecha": "2026-07-01"}, {"id": 1175, "tipo": "out", "monto": 65.0, "categoria": "Educación / Formación", "quien": "Ambos", "nota": "corporepol", "fecha": "2026-07-01"}, {"id": 1176, "tipo": "out", "monto": 8.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "netflix", "fecha": "2026-07-01"}, {"id": 1177, "tipo": "out", "monto": 96.48, "categoria": "Salud / Farmacia", "quien": "Elena", "nota": "dentista elena", "fecha": "2026-07-01"}, {"id": 1178, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Raul", "nota": "dentista raul", "fecha": "2026-07-01"}, {"id": 1179, "tipo": "out", "monto": 1926.5, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "cuota casa", "fecha": "2026-07-01"}, {"id": 1180, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Elena", "nota": "elena", "fecha": "2026-07-01"}, {"id": 1181, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Raul", "nota": "raul", "fecha": "2026-07-01"}, {"id": 1182, "tipo": "out", "monto": 2000.0, "categoria": "boda", "quien": "Ambos", "nota": "cuota finca", "fecha": "2026-07-01"}, {"id": 1183, "tipo": "in", "monto": 3889.59, "categoria": "Nómina", "quien": "Elena", "nota": "elena", "fecha": "2026-07-01"}, {"id": 1184, "tipo": "in", "monto": 1662.06, "categoria": "Nómina", "quien": "Raul", "nota": "raul", "fecha": "2026-07-01"}, {"id": 1185, "tipo": "in", "monto": 19.24, "categoria": "Intereses / Dividendos", "quien": "Elena", "nota": "elena", "fecha": "2026-07-01"}, {"id": 1186, "tipo": "in", "monto": 12.46, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "raul", "fecha": "2026-07-01"}, {"id": 1187, "tipo": "out", "monto": 57.14, "categoria": "Alimentación", "quien": "Ambos", "nota": "Lidl", "fecha": "2026-07-01"}, {"id": 1188, "tipo": "out", "monto": 70.0, "categoria": "boda", "quien": "Ambos", "nota": "Peluquería y maquillaje boda", "fecha": "2026-07-01"}, {"id": 1189, "tipo": "out", "monto": 0.65, "categoria": "Alimentación", "quien": "Ambos", "nota": "pan", "fecha": "2026-07-01"}, {"id": 1190, "tipo": "out", "monto": 16.5, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pollo asado", "fecha": "2026-07-01"}, {"id": 1191, "tipo": "out", "monto": 2.5, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "peaje raul", "fecha": "2026-07-01"}, {"id": 1192, "tipo": "out", "monto": 57.14, "categoria": "Alimentación", "quien": "Ambos", "nota": "lidl", "fecha": "2026-07-01"}, {"id": 1193, "tipo": "out", "monto": 15.5, "categoria": "Belleza", "quien": "Raul", "nota": "peluqueria raul", "fecha": "2026-07-01"}, {"id": 1194, "tipo": "out", "monto": 13.04, "categoria": "Alimentación", "quien": "Ambos", "nota": "casa elias", "fecha": "2026-07-01"}, {"id": 1195, "tipo": "out", "monto": 5.0, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "bar nita", "fecha": "2026-07-01"}, {"id": 1196, "tipo": "out", "monto": 11.9, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "telepi", "fecha": "2026-07-01"}, {"id": 1197, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "abono transporte", "fecha": "2026-07-01"}, {"id": 1198, "tipo": "out", "monto": 5.0, "categoria": "Trabajo", "quien": "Raul", "nota": "comida raul", "fecha": "2026-07-01"}, {"id": 1199, "tipo": "out", "monto": 1.4, "categoria": "Trabajo", "quien": "Ambos", "nota": "vending", "fecha": "2026-07-01"}, {"id": 1200, "tipo": "out", "monto": 7.8, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "nita desayuno", "fecha": "2026-07-01"}, {"id": 1201, "tipo": "out", "monto": 21.15, "categoria": "Belleza", "quien": "Elena", "nota": "crema nita", "fecha": "2026-07-01"}, {"id": 1202, "tipo": "out", "monto": 9.25, "categoria": "Alimentación", "quien": "Ambos", "nota": "mercadona", "fecha": "2026-07-01"}, {"id": 1203, "tipo": "out", "monto": 0.85, "categoria": "Trabajo", "quien": "Elena", "nota": "cafe nita", "fecha": "2026-07-01"}, {"id": 1204, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno nita", "fecha": "2026-07-01"}, {"id": 1205, "tipo": "out", "monto": 21.0, "categoria": "Ocio / Entretenimiento", "quien": "Raul", "nota": "amigos raul", "fecha": "2026-07-01"}, {"id": 1206, "tipo": "out", "monto": 1.3, "categoria": "Trabajo", "quien": "Elena", "nota": "Baba nita", "fecha": "2026-07-01"}, {"id": 1207, "tipo": "out", "monto": 12.53, "categoria": "Alimentación", "quien": "Ambos", "nota": "Casa elias", "fecha": "2026-07-01"}, {"id": 1208, "tipo": "out", "monto": 85.01, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-07-01"}, {"id": 1209, "tipo": "out", "monto": 9.5, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pastillas lavavajillas", "fecha": "2026-07-01"}, {"id": 1210, "tipo": "out", "monto": 24.8, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Bar carniceria", "fecha": "2026-07-01"}, {"id": 1211, "tipo": "out", "monto": 4.2, "categoria": "Alimentación", "quien": "Ambos", "nota": "Helados", "fecha": "2026-07-01"}, {"id": 1212, "tipo": "out", "monto": 18.97, "categoria": "Otros gastos", "quien": "Ambos", "nota": "Ikea", "fecha": "2026-07-01"}, {"id": 1213, "tipo": "out", "monto": 14.99, "categoria": "Ropa / Calzado", "quien": "Ambos", "nota": "Woman secret", "fecha": "2026-07-01"}, {"id": 1214, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Pesje raul", "fecha": "2026-07-01"}, {"id": 1215, "tipo": "out", "monto": 0.27, "categoria": "Trabajo", "quien": "Ambos", "nota": "Agua", "fecha": "2026-07-01"}, {"id": 1216, "tipo": "out", "monto": 19.9, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Creatina", "fecha": "2026-07-01"}, {"id": 1217, "tipo": "out", "monto": 4.31, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-07-01"}, {"id": 1218, "tipo": "out", "monto": 9.94, "categoria": "Belleza", "quien": "Elena", "nota": "Crema Elena", "fecha": "2026-07-01"}, {"id": 1219, "tipo": "out", "monto": 8.62, "categoria": "Trabajo", "quien": "Elena", "nota": "Comida elena", "fecha": "2026-07-01"}, {"id": 1220, "tipo": "in", "monto": 20.0, "categoria": "Familiares", "quien": "Elena", "nota": "Padres elena", "fecha": "2026-07-01"}, {"id": 1221, "tipo": "in", "monto": 344.74, "categoria": "Nómina", "quien": "Raul", "nota": "Extra raul", "fecha": "2026-07-01"}, {"id": 1222, "tipo": "out", "monto": 58.81, "categoria": "Alimentación", "quien": "Ambos", "nota": "mercadona", "fecha": "2026-07-01"}, {"id": 1223, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "abono transporte", "fecha": "2026-07-01"}, {"id": 1224, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-07-01"}, {"id": 1225, "tipo": "out", "monto": 4.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "Uber eats", "fecha": "2026-07-01"}, {"id": 1226, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno nita", "fecha": "2026-07-01"}, {"id": 1227, "tipo": "out", "monto": 8.62, "categoria": "Trabajo", "quien": "Ambos", "nota": "Comida", "fecha": "2026-07-01"}, {"id": 1228, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno nita", "fecha": "2026-07-01"}, {"id": 1229, "tipo": "out", "monto": 3.0, "categoria": "Trabajo", "quien": "Ambos", "nota": "Dinero rafa centro flores", "fecha": "2026-07-01"}, {"id": 1230, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Pejae", "fecha": "2026-07-01"}, {"id": 1231, "tipo": "out", "monto": 20.0, "categoria": "Belleza", "quien": "Ambos", "nota": "Cejas", "fecha": "2026-07-01"}, {"id": 1232, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina Raul", "fecha": "2026-07-01"}, {"id": 1233, "tipo": "out", "monto": 11.0, "categoria": "Ocio / Entretenimiento", "quien": "Raul", "nota": "Vaper Raul", "fecha": "2026-07-01"}, {"id": 1234, "tipo": "out", "monto": 15.5, "categoria": "Belleza", "quien": "Raul", "nota": "Peluquería Raúl", "fecha": "2026-07-01"}, {"id": 1235, "tipo": "out", "monto": 2.5, "categoria": "Trabajo", "quien": "Ambos", "nota": "Café bombero", "fecha": "2026-07-01"}, {"id": 1236, "tipo": "out", "monto": 49.92, "categoria": "Salud / Farmacia", "quien": "Ambos", "nota": "Medicina", "fecha": "2026-07-01"}, {"id": 1237, "tipo": "in", "monto": 24.96, "categoria": "devoluciones", "quien": "Ambos", "nota": "Devolucion pastilla", "fecha": "2026-07-01"}, {"id": 1238, "tipo": "out", "monto": 13.7, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina Raul", "fecha": "2026-07-01"}, {"id": 1239, "tipo": "out", "monto": 6.1, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje pueblo", "fecha": "2026-07-01"}, {"id": 1240, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "abono transporte", "fecha": "2026-07-01"}, {"id": 1241, "tipo": "out", "monto": 50.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "salir pueblo", "fecha": "2026-07-01"}, {"id": 1242, "tipo": "in", "monto": 70.0, "categoria": "Familiares", "quien": "Raul", "nota": "padres raul", "fecha": "2026-07-01"}, {"id": 1243, "tipo": "out", "monto": 11.5, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "salir pueblo porron", "fecha": "2026-07-01"}, {"id": 1244, "tipo": "out", "monto": 11.05, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "salir pueblo poli", "fecha": "2026-07-01"}, {"id": 1245, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "abono transporte", "fecha": "2026-07-01"}, {"id": 1246, "tipo": "out", "monto": 11.04, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul", "fecha": "2026-07-01"}, {"id": 1247, "tipo": "out", "monto": 4.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje r3", "fecha": "2026-07-01"}, {"id": 1248, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "Nita desayuno", "fecha": "2026-07-01"}, {"id": 1249, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno nita", "fecha": "2026-07-01"}, {"id": 1250, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "desayuno nita", "fecha": "2026-07-01"}, {"id": 1251, "tipo": "out", "monto": 7.85, "categoria": "Alimentación", "quien": "Ambos", "nota": "mercadona", "fecha": "2026-07-01"}, {"id": 1252, "tipo": "out", "monto": 9.24, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-07-01"}, {"id": 1253, "tipo": "out", "monto": 13.8, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Fanta con Ali", "fecha": "2026-07-01"}, {"id": 1254, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina Nita", "fecha": "2026-07-01"}, {"id": 1255, "tipo": "out", "monto": 17.6, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pollo asado", "fecha": "2026-07-01"}, {"id": 1256, "tipo": "out", "monto": 44.8, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "BDP", "fecha": "2026-07-01"}, {"id": 1257, "tipo": "out", "monto": 1.5, "categoria": "Trabajo", "quien": "Ambos", "nota": "cocacola", "fecha": "2026-07-01"}, {"id": 1258, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "factura moviles", "fecha": "2026-08-01"}, {"id": 1259, "tipo": "out", "monto": 8.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "netflix", "fecha": "2026-08-07"}, {"id": 1260, "tipo": "out", "monto": 96.48, "categoria": "Salud / Farmacia", "quien": "Elena", "nota": "dentista elena", "fecha": "2026-08-01"}, {"id": 1261, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Raul", "nota": "dentista raul", "fecha": "2026-08-01"}, {"id": 1262, "tipo": "out", "monto": 1926.5, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "cuota casa", "fecha": "2026-08-09"}, {"id": 1264, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Raul", "nota": "raul", "fecha": "2026-09-01"}, {"id": 1265, "tipo": "in", "monto": 2306.04, "categoria": "Nómina", "quien": "Elena", "nota": "elena", "fecha": "2026-08-01"}, {"id": 1266, "tipo": "in", "monto": 1768.13, "categoria": "Nómina", "quien": "Raul", "nota": "raul", "fecha": "2026-08-01"}, {"id": 1267, "tipo": "in", "monto": 21.46, "categoria": "Intereses / Dividendos", "quien": "Elena", "nota": "Trade elena", "fecha": "2026-08-01"}, {"id": 1268, "tipo": "in", "monto": 14.6, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "Trade raul", "fecha": "2026-08-01"}, {"id": 1269, "tipo": "out", "monto": 73.98, "categoria": "Belleza", "quien": "Ambos", "nota": "Amazon", "fecha": "2026-08-03"}, {"id": 1270, "tipo": "out", "monto": 57.3, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-08-01"}, {"id": 1271, "tipo": "out", "monto": 12.99, "categoria": "Otros gastos", "quien": "Otros", "nota": "Regalo santi", "fecha": "2026-08-01"}, {"id": 1272, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-08-03"}, {"id": 1273, "tipo": "out", "monto": 49.0, "categoria": "Ocio / Entretenimiento", "quien": "Otros", "nota": "Cumple santi", "fecha": "2026-08-01"}, {"id": 1274, "tipo": "out", "monto": 6.45, "categoria": "Alimentación", "quien": "Ambos", "nota": "Chino", "fecha": "2026-08-03"}, {"id": 1275, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Ambos", "nota": "Desayuno", "fecha": "2026-08-03"}, {"id": 1276, "tipo": "out", "monto": 73.0, "categoria": "Belleza", "quien": "Elena", "nota": "Peluquería Elena", "fecha": "2026-08-04"}, {"id": 1277, "tipo": "out", "monto": 3.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-08-10"}, {"id": 1278, "tipo": "out", "monto": 0.95, "categoria": "Trabajo", "quien": "Ambos", "nota": "Vending", "fecha": "2026-08-01"}, {"id": 1279, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-08-05"}, {"id": 1280, "tipo": "out", "monto": 23.5, "categoria": "Belleza", "quien": "Ambos", "nota": "Uñas", "fecha": "2026-08-06"}, {"id": 1281, "tipo": "out", "monto": 1.84, "categoria": "Trabajo", "quien": "Ambos", "nota": "Café", "fecha": "2026-08-06"}, {"id": 1282, "tipo": "out", "monto": 11.1, "categoria": "Alimentación", "quien": "Ambos", "nota": "Helado", "fecha": "2026-08-07"}, {"id": 1283, "tipo": "out", "monto": 30.0, "categoria": "Vehículo (seguro/mantenimiento)", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-08-09"}, {"id": 1284, "tipo": "out", "monto": 4.72, "categoria": "Trabajo", "quien": "Raul", "nota": "Raul", "fecha": "2026-08-08"}, {"id": 1285, "tipo": "out", "monto": 27.0, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-08-08"}, {"id": 1286, "tipo": "out", "monto": 1158.42, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Hotel", "fecha": "2026-08-09"}, {"id": 1287, "tipo": "out", "monto": 20.0, "categoria": "Belleza", "quien": "Ambos", "nota": "Cejas", "fecha": "2026-08-11"}, {"id": 1786446689947, "tipo": "out", "monto": 8.62, "categoria": "Trabajo", "quien": "Elena", "nota": "Comida elena", "fecha": "2026-08-08"}, {"id": 1786446705704, "tipo": "out", "monto": 8.62, "categoria": "Trabajo", "quien": "Elena", "nota": "Comida elena", "fecha": "2026-08-09"}, {"id": 1786446824257, "tipo": "out", "monto": 4.16, "categoria": "Cuota / Hipoteca", "quien": "Raul", "nota": "Raul", "fecha": "2026-08-07"}, {"id": 1786446905344, "tipo": "in", "monto": 4.5, "categoria": "Freelance / Extra / vinted", "quien": "Ambos", "nota": "Vinted", "fecha": "2026-08-05"}, {"id": 1786447085197, "tipo": "out", "monto": 4.5, "categoria": "Alimentación", "quien": "Ambos", "nota": "", "fecha": "2026-08-03"}, {"id": 1786449249713, "tipo": "out", "monto": 16.59, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pollo asado", "fecha": "2026-08-11"}, {"id": 1786449262786, "tipo": "out", "monto": 40.0, "categoria": "Vacaciones", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-08-12"}, {"id": 1786464340810, "tipo": "out", "monto": 35.99, "categoria": "Ropa / Calzado", "quien": "Elena", "nota": "Vestido elena", "fecha": "2026-08-01"}, {"id": 1786534874962, "tipo": "out", "monto": 30.0, "categoria": "Vacaciones", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-08-12"}, {"id": 1786535153993, "tipo": "out", "monto": 15.9, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Comida bar carretera", "fecha": "2026-08-12"}, {"id": 1786555128221, "tipo": "out", "monto": 15.84, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Tabaco", "fecha": "2026-08-12"}, {"id": 1786557231322, "tipo": "out", "monto": 3.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Agua", "fecha": "2026-08-12"}, {"id": 1786614875978, "tipo": "out", "monto": 19.16, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Compra mercadona playa", "fecha": "2026-08-13"}, {"id": 1786696663011, "tipo": "out", "monto": 2.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Agua", "fecha": "2026-08-14"}, {"id": 1786728325588, "tipo": "out", "monto": 15.38, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Mercadona playa", "fecha": "2026-08-14"}, {"id": 1786738425836, "tipo": "out", "monto": 6.5, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Terraza", "fecha": "2026-08-14"}, {"id": 1786809772209, "tipo": "out", "monto": 9.98, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Mercadona playa", "fecha": "2026-08-15"}, {"id": 1786874305538, "tipo": "out", "monto": 20.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Tren", "fecha": "2026-08-16"}, {"id": 1786880449595, "tipo": "out", "monto": 4.0, "categoria": "Ropa / Calzado", "quien": "Elena", "nota": "Pinza pelo elena alehop", "fecha": "2026-08-16"}, {"id": 1786880469035, "tipo": "out", "monto": 1.7, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Agua tren", "fecha": "2026-08-16"}, {"id": 1786888352810, "tipo": "out", "monto": 41.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Paella", "fecha": "2026-08-16"}, {"id": 1786952211598, "tipo": "out", "monto": 390.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Hotel galicia", "fecha": "2026-08-17"}, {"id": 1786979214218, "tipo": "out", "monto": 7.58, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Mercadona playa", "fecha": "2026-08-17"}, {"id": 1787050494797, "tipo": "out", "monto": 8.99, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Tabaco", "fecha": "2026-08-18"}, {"id": 1787050513897, "tipo": "out", "monto": 13.89, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-08-18"}, {"id": 1787137130522, "tipo": "out", "monto": 60.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-08-19"}, {"id": 1787162013837, "tipo": "out", "monto": 11.89, "categoria": "Belleza", "quien": "Ambos", "nota": "Kiko maquillaje", "fecha": "2026-08-19"}, {"id": 1787167308125, "tipo": "out", "monto": 45.1, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Brasa y leña", "fecha": "2026-08-19"}, {"id": 1787167403713, "tipo": "out", "monto": 19.25, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-08-19"}, {"id": 1787247323448, "tipo": "out", "monto": 32.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-08-20"}, {"id": 1787389209591, "tipo": "out", "monto": 20.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Ruta de bares", "fecha": "2026-08-22"}, {"id": 1787389243928, "tipo": "in", "monto": 220.0, "categoria": "Familiares", "quien": "Elena", "nota": "Abuelos de elena", "fecha": "2026-08-22"}, {"id": 1787389273671, "tipo": "out", "monto": 7.5, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona viaje", "fecha": "2026-08-22"}, {"id": 1787389331579, "tipo": "out", "monto": 9.5, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Pueblo copa tinto agua", "fecha": "2026-08-22"}, {"id": 1787582790533, "tipo": "in", "monto": 50.0, "categoria": "Familiares", "quien": "Raul", "nota": "Padres raul", "fecha": "2026-08-24"}, {"id": 1787582814747, "tipo": "out", "monto": 20.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Patatas y bar pueblo", "fecha": "2026-08-23"}, {"id": 1787582834947, "tipo": "out", "monto": 40.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Gasolina muxia", "fecha": "2026-08-24"}, {"id": 1787598652695, "tipo": "out", "monto": 51.5, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Cena", "fecha": "2026-08-24"}, {"id": 1787648488620, "tipo": "out", "monto": 8.7, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Desayuno musia", "fecha": "2026-08-25"}, {"id": 1787672833602, "tipo": "out", "monto": 46.1, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Comida ezaro", "fecha": "2026-08-25"}, {"id": 1787672851042, "tipo": "out", "monto": 15.29, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Bateria portatil", "fecha": "2026-08-25"}, {"id": 1787678978581, "tipo": "out", "monto": 11.19, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Cena eroski", "fecha": "2026-08-25"}, {"id": 1787740659088, "tipo": "out", "monto": 4.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Museo", "fecha": "2026-08-26"}, {"id": 1787743014091, "tipo": "out", "monto": 8.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Desayuno", "fecha": "2026-08-26"}, {"id": 1787743032230, "tipo": "out", "monto": 7.96, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Comida", "fecha": "2026-08-26"}, {"id": 1787768276520, "tipo": "out", "monto": 40.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Gasolina vuelta", "fecha": "2026-08-26"}, {"id": 1787779479641, "tipo": "out", "monto": 81.5, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Cena", "fecha": "2026-08-26"}, {"id": 1787828645150, "tipo": "out", "monto": 35.0, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-08-27"}, {"id": 1787849997468, "tipo": "out", "monto": 15.7, "categoria": "Vacaciones", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-08-27"}, {"id": 1787852474392, "tipo": "out", "monto": 16.8, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-08-27"}, {"id": 1787911511779, "tipo": "in", "monto": 1744.69, "categoria": "Nómina", "quien": "Raul", "nota": "Raul", "fecha": "2026-09-01"}, {"id": 1787911537223, "tipo": "in", "monto": 2775.72, "categoria": "Nómina", "quien": "Elena", "nota": "Elena", "fecha": "2026-09-01"}, {"id": 1787943040765, "tipo": "out", "monto": 1.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-08-28"}, {"id": 1787943054269, "tipo": "out", "monto": 72.6, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-08-28"}, {"id": 1787943076571, "tipo": "out", "monto": 1.5, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-08-28"}, {"id": 1788015604577, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-08-29"}, {"id": 1788030114537, "tipo": "out", "monto": 3.9, "categoria": "Trabajo", "quien": "Ambos", "nota": "Cafe", "fecha": "2026-08-29"}, {"id": 1788259314431, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "Movil", "fecha": "2026-09-01"}, {"id": 1788259478621, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Raul", "nota": "Gym raul", "fecha": "2026-09-01"}, {"id": 1788259612090, "tipo": "in", "monto": 14.62, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "Trade raul", "fecha": "2026-09-01"}, {"id": 1788288724592, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Raul", "fecha": "2026-09-01"}, {"id": 1788288735213, "tipo": "out", "monto": 57.54, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-09-01"}, {"id": 1788347421732, "tipo": "in", "monto": 21.93, "categoria": "Intereses / Dividendos", "quien": "Elena", "nota": "Trade elena", "fecha": "2026-09-02"}, {"id": 1788362844280, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Raul", "nota": "Dientes raul", "fecha": "2026-09-02"}, {"id": 1788363162501, "tipo": "out", "monto": 17.0, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Futebol", "fecha": "2026-09-02"}, {"id": 1788458811293, "tipo": "out", "monto": 366.05, "categoria": "Vehículo (seguro/mantenimiento)", "quien": "Raul", "nota": "Seguro coche raul", "fecha": "2026-09-03"}, {"id": 1788458826110, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-09-03"}, {"id": 1788609087779, "tipo": "out", "monto": 29.15, "categoria": "Ropa / Calzado", "quien": "Ambos", "nota": "Primark", "fecha": "2026-09-05"}, {"id": 1788609102011, "tipo": "out", "monto": 15.5, "categoria": "Belleza", "quien": "Raul", "nota": "Peluqueria raul", "fecha": "2026-09-05"}, {"id": 1788612601095, "tipo": "out", "monto": 52.2, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-09-05"}, {"id": 1788761594232, "tipo": "out", "monto": 16.5, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Bocsdillos", "fecha": "2026-08-27"}, {"id": 1788781412311, "tipo": "out", "monto": 8.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "Neflix", "fecha": "2026-09-07"}, {"id": 1788861895336, "tipo": "out", "monto": 11.9, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Telepizza", "fecha": "2026-09-08"}, {"id": 1788861905955, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-09-08"}, {"id": 1788879424806, "tipo": "out", "monto": 4.95, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul", "fecha": "2026-09-08"}, {"id": 1788879439588, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono transporte", "fecha": "2026-09-08"}, {"id": 1789034940035, "tipo": "out", "monto": 5.9, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Proteina", "fecha": "2026-09-10"}, {"id": 1789034968058, "tipo": "out", "monto": 1926.5, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "Cuota casa", "fecha": "2026-09-10"}, {"id": 1789034984720, "tipo": "out", "monto": 1.0, "categoria": "Alimentación", "quien": "Ambos", "nota": "Palomita", "fecha": "2026-09-10"}, {"id": 1789035045618, "tipo": "out", "monto": 96.48, "categoria": "Salud / Farmacia", "quien": "Elena", "nota": "Diente elena", "fecha": "2026-09-01"}, {"id": 1789060559300, "tipo": "out", "monto": 40.0, "categoria": "Otros gastos", "quien": "Ambos", "nota": "Lotería", "fecha": "2026-09-10"}, {"id": 1789063494215, "tipo": "out", "monto": 16.31, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-09-10"}, {"id": 1789138430877, "tipo": "out", "monto": 3.5, "categoria": "Alimentación", "quien": "Ambos", "nota": "Capsula cafe", "fecha": "2026-09-11"}, {"id": 1789143473160, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina elena", "fecha": "2026-09-11"}, {"id": 1789152293113, "tipo": "in", "monto": 20.0, "categoria": "Familiares", "quien": "Elena", "nota": "Dinero elena padres", "fecha": "2026-09-11"}, {"id": 1789329208843, "tipo": "out", "monto": 5.44, "categoria": "Alimentación", "quien": "Elena", "nota": "Chinin elena pizza", "fecha": "2026-09-13"}, {"id": 1789329487788, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "Trabajo nita", "fecha": "2026-09-13"}, {"id": 1789498089885, "tipo": "in", "monto": 9.5, "categoria": "Freelance / Extra / vinted", "quien": "Ambos", "nota": "Vinted", "fecha": "2026-09-15"}, {"id": 1789498109862, "tipo": "out", "monto": 5.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje trabajo", "fecha": "2026-09-15"}, {"id": 1789503204980, "tipo": "out", "monto": 40.4, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Beefcious", "fecha": "2026-09-15"}, {"id": 1789583027695, "tipo": "out", "monto": 5.7, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Helados", "fecha": "2026-09-15"}, {"id": 1789583045852, "tipo": "out", "monto": 13.56, "categoria": "Alimentación", "quien": "Ambos", "nota": "Supermercado eci", "fecha": "2026-09-16"}, {"id": 1789583074638, "tipo": "out", "monto": 8.46, "categoria": "Otros gastos", "quien": "Otros", "nota": "Guantes Regalo ana", "fecha": "2026-09-16"}, {"id": 1789583088397, "tipo": "out", "monto": 5.96, "categoria": "Otros gastos", "quien": "Otros", "nota": "Regalo ana", "fecha": "2026-09-16"}, {"id": 1789664174014, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono transporte", "fecha": "2026-09-17"}, {"id": 1789830163726, "tipo": "out", "monto": 11.8, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Pueblo", "fecha": "2026-09-19"}, {"id": 1789830175313, "tipo": "out", "monto": 27.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Pueblo", "fecha": "2026-09-19"}, {"id": 1789830190654, "tipo": "out", "monto": 55.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Pueblo", "fecha": "2026-09-19"}, {"id": 1789830214208, "tipo": "out", "monto": 11.85, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje pueblo", "fecha": "2026-09-17"}, {"id": 1789899006062, "tipo": "out", "monto": 11.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Paraiso", "fecha": "2026-09-20"}, {"id": 1789899032971, "tipo": "out", "monto": 8.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Paraiso", "fecha": "2026-09-20"}, {"id": 1789899052263, "tipo": "out", "monto": 5.5, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "tabaco", "fecha": "2026-09-19"}, {"id": 1789939641644, "tipo": "out", "monto": 45.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-09-20"}, {"id": 1789939658392, "tipo": "out", "monto": 13.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-09-20"}, {"id": 1789939702814, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-09-20"}, {"id": 1789939739677, "tipo": "in", "monto": 130.0, "categoria": "Familiares", "quien": "Raul", "nota": "Padres raul", "fecha": "2026-09-20"}, {"id": 1790002970869, "tipo": "out", "monto": 23.34, "categoria": "Otros gastos", "quien": "Raul", "nota": "Tasas certificado raul", "fecha": "2026-09-21"}, {"id": 1790004860478, "tipo": "out", "monto": 126.65, "categoria": "Otros gastos", "quien": "Raul", "nota": "Regalo raul", "fecha": "2026-09-21"}, {"id": 1790013604524, "tipo": "out", "monto": 61.1, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-09-21"}, {"id": 1790017521143, "tipo": "out", "monto": 3.9, "categoria": "Alimentación", "quien": "Ambos", "nota": "Cafe", "fecha": "2026-09-21"}, {"id": 1790017533114, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-09-21"}, {"id": 1790024368752, "tipo": "out", "monto": 0.9, "categoria": "Trabajo", "quien": "Ambos", "nota": "Kikos", "fecha": "2026-09-21"}, {"id": 1790050600616, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Peaje raul", "fecha": "2026-09-22"}, {"id": 1790050611210, "tipo": "out", "monto": 0.65, "categoria": "Vivienda / Alquiler", "quien": "Ambos", "nota": "Agua vending", "fecha": "2026-09-22"}, {"id": 1790104630302, "tipo": "out", "monto": 18.0, "categoria": "Otros gastos", "quien": "Ambos", "nota": "Regalo nici y romancita", "fecha": "2026-09-22"}, {"id": 1790111070723, "tipo": "out", "monto": 0.9, "categoria": "Trabajo", "quien": "Ambos", "nota": "Kikos", "fecha": "2026-09-22"}, {"id": 1790197607094, "tipo": "out", "monto": 25.6, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Merienda eci pitu", "fecha": "2026-09-23"}, {"id": 1790197645600, "tipo": "out", "monto": 22.73, "categoria": "Otros gastos", "quien": "Otros", "nota": "Regalo marta", "fecha": "2026-09-23"}, {"id": 1790202883034, "tipo": "out", "monto": 13.5, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Futbol", "fecha": "2026-09-23"}, {"id": 1790265774440, "tipo": "out", "monto": 16.5, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Pollo", "fecha": "2026-09-24"}, {"id": 1790265793142, "tipo": "out", "monto": 50.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-09-24"}, {"id": 1790283923004, "tipo": "out", "monto": 3.59, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Belros", "fecha": "2026-09-03"}, {"id": 1790284318035, "tipo": "out", "monto": 41.55, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Hundreds", "fecha": "2026-09-24"}, {"id": 1790453876029, "tipo": "out", "monto": 0.9, "categoria": "Trabajo", "quien": "Ambos", "nota": "Kikos", "fecha": "2026-09-25"}, {"id": 1790453890124, "tipo": "out", "monto": 3.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Peaje raul", "fecha": "2026-09-26"}, {"id": 1790610629932, "tipo": "out", "monto": 0.9, "categoria": "Trabajo", "quien": "Ambos", "nota": "Kikos", "fecha": "2026-09-27"}, {"id": 1790610640738, "tipo": "out", "monto": 5.95, "categoria": "Restaurantes", "quien": "Elena", "nota": "Pizza elena", "fecha": "2026-09-28"}, {"id": 1790625043646, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina elena", "fecha": "2026-09-28"}, {"id": 1790625053241, "tipo": "out", "monto": 1.0, "categoria": "Trabajo", "quien": "Elena", "nota": "Agua nita", "fecha": "2026-09-28"}, {"id": 1790625076971, "tipo": "out", "monto": 17.5, "categoria": "Ocio / Entretenimiento", "quien": "Otros", "nota": "Comida marta", "fecha": "2026-09-28"}, {"id": 1790625136855, "tipo": "out", "monto": 41.13, "categoria": "Otros gastos", "quien": "Raul", "nota": "Regalo raul", "fecha": "2026-09-28"}, {"id": 1790625151596, "tipo": "out", "monto": 13.99, "categoria": "Ropa / Calzado", "quien": "Ambos", "nota": "Pijanita", "fecha": "2026-09-28"}, {"id": 1790677807793, "tipo": "out", "monto": 25.0, "categoria": "Trabajo", "quien": "Ambos", "nota": "Renovación tip", "fecha": "2026-09-29"}, {"id": 1790677818881, "tipo": "out", "monto": 0.5, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Peaje raul", "fecha": "2026-09-29"}, {"id": 1790778726866, "tipo": "out", "monto": 7.7, "categoria": "Ocio / Entretenimiento", "quien": "Raul", "nota": "Birra raul", "fecha": "2026-09-29"}, {"id": 1790778756974, "tipo": "out", "monto": 72.63, "categoria": "Alimentación", "quien": "Ambos", "nota": "Comida", "fecha": "2026-09-30"}, {"id": 1790778818274, "tipo": "out", "monto": 0.5, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Peaje raul", "fecha": "2026-09-29"}, {"id": 1790797374492, "tipo": "out", "monto": 7.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Birra", "fecha": "2026-09-30"}, {"id": 1790857006406, "tipo": "in", "monto": 14.77, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "Trade raul", "fecha": "2026-10-01"}, {"id": 1790857040795, "tipo": "in", "monto": 2053.73, "categoria": "Nómina", "quien": "Raul", "nota": "Nomina raul", "fecha": "2026-10-01"}, {"id": 1790857119750, "tipo": "out", "monto": 109.9, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Gym", "fecha": "2026-10-01"}, {"id": 1790857153192, "tipo": "out", "monto": 96.48, "categoria": "Salud / Farmacia", "quien": "Elena", "nota": "Diente elena", "fecha": "2026-10-01"}, {"id": 1790857413814, "tipo": "in", "monto": 22.86, "categoria": "Intereses / Dividendos", "quien": "Elena", "nota": "Trade elena", "fecha": "2026-10-01"}, {"id": 1790857450798, "tipo": "in", "monto": 2695.75, "categoria": "Nómina", "quien": "Elena", "nota": "Nomina elena", "fecha": "2026-10-01"}, {"id": 1790870455516, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Abono", "fecha": "2026-10-01"}, {"id": 1790887747911, "tipo": "out", "monto": 25.0, "categoria": "Ocio / Entretenimiento", "quien": "Otros", "nota": "Birras varias ana", "fecha": "2026-10-01"}, {"id": 1790887768628, "tipo": "out", "monto": 6.95, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pizza telepi", "fecha": "2026-10-01"}, {"id": 1790927382143, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Peaje raul", "fecha": "2026-10-02"}, {"id": 1790957258448, "tipo": "out", "monto": 0.49, "categoria": "Alimentación", "quien": "Ambos", "nota": "Pan", "fecha": "2026-10-02"}, {"id": 1790962769273, "tipo": "out", "monto": 5.74, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas", "fecha": "2026-10-02"}, {"id": 1791143765608, "tipo": "out", "monto": 9.99, "categoria": "Ropa / Calzado", "quien": "Elena", "nota": "Ropa nita", "fecha": "2026-10-04"}, {"id": 1791143858430, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Ambos", "nota": "Dientes", "fecha": "2026-10-04"}, {"id": 1791190696121, "tipo": "in", "monto": 42.5, "categoria": "Freelance / Extra / vinted", "quien": "Ambos", "nota": "Mochila", "fecha": "2026-10-05"}, {"id": 1791190988492, "tipo": "out", "monto": 8.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "Netflix", "fecha": "2026-10-05"}, {"id": 1791190998366, "tipo": "out", "monto": 0.5, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Raul", "fecha": "2026-10-05"}, {"id": 1791277044110, "tipo": "out", "monto": 27.62, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-06"}, {"id": 1791277058881, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Raul", "fecha": "2026-10-06"}, {"id": 1791283456782, "tipo": "out", "monto": 40.0, "categoria": "Belleza", "quien": "Ambos", "nota": "Cejotas", "fecha": "2026-10-06"}, {"id": 1791284703142, "tipo": "out", "monto": 102.5, "categoria": "Belleza", "quien": "Elena", "nota": "Nita productos", "fecha": "2026-10-06"}, {"id": 1791365547214, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Registro civil", "fecha": "2026-10-07"}, {"id": 1791371540496, "tipo": "out", "monto": 0.95, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Zona azul", "fecha": "2026-10-07"}, {"id": 1791371554879, "tipo": "out", "monto": 27.62, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-06"}, {"id": 1791371567325, "tipo": "out", "monto": 3.01, "categoria": "Alimentación", "quien": "Ambos", "nota": "Chuchi", "fecha": "2026-10-07"}, {"id": 1791371591470, "tipo": "out", "monto": 3.04, "categoria": "Alimentación", "quien": "Ambos", "nota": "Carrefour", "fecha": "2026-10-07"}, {"id": 1791402829245, "tipo": "out", "monto": 50.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-10-07"}, {"id": 1791402845437, "tipo": "out", "monto": 43.37, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-07"}, {"id": 1791431237685, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-10-08"}, {"id": 1791448311958, "tipo": "out", "monto": 5.55, "categoria": "Trabajo", "quien": "Ambos", "nota": "Cafe", "fecha": "2026-10-08"}, {"id": 1791480280303, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-10-08"}, {"id": 1791486093888, "tipo": "out", "monto": 9.23, "categoria": "Alimentación", "quien": "Ambos", "nota": "Ahorramas choco", "fecha": "2026-10-08"}, {"id": 1791574294544, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "", "fecha": "2026-10-09"}, {"id": 1791574309491, "tipo": "out", "monto": 49.0, "categoria": "Salud / Farmacia", "quien": "Ambos", "nota": "Nutrición", "fecha": "2026-10-09"}, {"id": 1791574321638, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-10-09"}, {"id": 1791622006044, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Elena", "nota": "Desayuno elena", "fecha": "2026-10-10"}, {"id": 1791702429103, "tipo": "out", "monto": 15.8, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-11"}, {"id": 1791702440942, "tipo": "out", "monto": 6.0, "categoria": "Trabajo", "quien": "Elena", "nota": "Tortilla elena", "fecha": "2026-10-11"}, {"id": 1791702452077, "tipo": "out", "monto": 2.08, "categoria": "Trabajo", "quien": "Ambos", "nota": "Desayuno", "fecha": "2026-10-11"}, {"id": 1791735965791, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-10-11"}, {"id": 1791825901829, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Gasolinita", "fecha": "2026-10-12"}, {"id": 1791826051361, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-10-12"}, {"id": 1791887676317, "tipo": "out", "monto": 1926.5, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "", "fecha": "2026-10-13"}, {"id": 1792077791399, "tipo": "out", "monto": 390.0, "categoria": "Belleza", "quien": "Elena", "nota": "Labio elena", "fecha": "2026-10-15"}, {"id": 1792077804644, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-10-15"}, {"id": 1792077837286, "tipo": "out", "monto": 49.92, "categoria": "Salud / Farmacia", "quien": "Ambos", "nota": "Pastilla ele a", "fecha": "2026-10-15"}, {"id": 1792077850379, "tipo": "out", "monto": 47.68, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-15"}, {"id": 1792089895704, "tipo": "out", "monto": 3.58, "categoria": "Trabajo", "quien": "Ambos", "nota": "Cafe", "fecha": "2026-10-15"}, {"id": 1792177384538, "tipo": "out", "monto": 31.69, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-16"}, {"id": 1792234011157, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-10-17"}, {"id": 1792234030300, "tipo": "out", "monto": 2.42, "categoria": "Trabajo", "quien": "Ambos", "nota": "Supermercado", "fecha": "2026-10-17"}, {"id": 1792237738335, "tipo": "out", "monto": 4.44, "categoria": "Trabajo", "quien": "Ambos", "nota": "Cumida", "fecha": "2026-10-17"}, {"id": 1792240516642, "tipo": "out", "monto": 10.58, "categoria": "Alimentación", "quien": "Ambos", "nota": "Fluta", "fecha": "2026-10-17"}, {"id": 1792265746547, "tipo": "out", "monto": 36.3, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Goiko", "fecha": "2026-10-17"}, {"id": 1792573324413, "tipo": "out", "monto": 15.5, "categoria": "Belleza", "quien": "Raul", "nota": "Peluqueria raul", "fecha": "2026-10-19"}, {"id": 1792573349806, "tipo": "out", "monto": 10.3, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-19"}, {"id": 1792573371794, "tipo": "out", "monto": 7.98, "categoria": "Trabajo", "quien": "Raul", "nota": "Raul", "fecha": "2026-10-21"}, {"id": 1792573388685, "tipo": "out", "monto": 1.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Trabajo", "fecha": "2026-10-21"}, {"id": 1792573427579, "tipo": "out", "monto": 0.19, "categoria": "Ropa / Calzado", "quien": "Ambos", "nota": "Stradivarius diferencia tarjeta", "fecha": "2026-10-17"}, {"id": 1792742346948, "tipo": "out", "monto": 40.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-10-22"}, {"id": 1792742360603, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peajes", "fecha": "2026-10-23"}, {"id": 1792766079903, "tipo": "out", "monto": 49.9, "categoria": "Suscripciones", "quien": "Ambos", "nota": "Amazon prime", "fecha": "2026-10-23"}, {"id": 1793017491766, "tipo": "out", "monto": 8.64, "categoria": "Alimentación", "quien": "Ambos", "nota": "", "fecha": "2026-10-26"}, {"id": 1793017517488, "tipo": "out", "monto": 9.1, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "Nita", "fecha": "2026-10-26"}, {"id": 1793017592186, "tipo": "out", "monto": 5.0, "categoria": "Trabajo", "quien": "Raul", "nota": "Raul", "fecha": "2026-10-26"}, {"id": 1793017631243, "tipo": "out", "monto": 3.51, "categoria": "Alimentación", "quien": "Ambos", "nota": "Cafe", "fecha": "2026-10-26"}, {"id": 1793141414063, "tipo": "out", "monto": 4.72, "categoria": "Trabajo", "quien": "Ambos", "nota": "Comida", "fecha": "2026-10-27"}, {"id": 1793141427591, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-10-27"}, {"id": 1793209618408, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-10-28"}, {"id": 1793209626795, "tipo": "out", "monto": 11.85, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-10-28"}, {"id": 1793209655579, "tipo": "out", "monto": 1.35, "categoria": "Trabajo", "quien": "Raul", "nota": "Bollo raul", "fecha": "2026-10-28"}, {"id": 1793440011213, "tipo": "out", "monto": 20.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Pueblo", "fecha": "2026-10-30"}, {"id": 1793440024615, "tipo": "out", "monto": 57.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Cena porron", "fecha": "2026-10-30"}, {"id": 1793440038482, "tipo": "out", "monto": 20.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Victrilis", "fecha": "2026-10-31"}, {"id": 1793440052195, "tipo": "out", "monto": 6.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Victrili", "fecha": "2026-10-30"}, {"id": 1793440066808, "tipo": "out", "monto": 2000.0, "categoria": "boda", "quien": "Ambos", "nota": "", "fecha": "2026-10-28"}, {"id": 1793440095022, "tipo": "out", "monto": 11.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Vaper", "fecha": "2026-10-28"}, {"id": 1793440106618, "tipo": "out", "monto": 3.51, "categoria": "Trabajo", "quien": "Ambos", "nota": "Chuchi", "fecha": "2026-10-31"}, {"id": 1793440131099, "tipo": "out", "monto": 14.05, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-10-31"}, {"id": 1793440193335, "tipo": "out", "monto": 109.9, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "", "fecha": "2026-10-31"}, {"id": 1793440213480, "tipo": "out", "monto": 4.88, "categoria": "Alimentación", "quien": "Ambos", "nota": "Super pueblo", "fecha": "2026-10-31"}, {"id": 1793440275316, "tipo": "out", "monto": 8.49, "categoria": "Trabajo", "quien": "Raul", "nota": "Comida raul", "fecha": "2026-10-25"}, {"id": 1793533920012, "tipo": "out", "monto": 40.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Pueblo", "fecha": "2026-10-31"}, {"id": 1793619189357, "tipo": "out", "monto": 36.9, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Poli", "fecha": "2026-11-02"}, {"id": 1793619221143, "tipo": "out", "monto": 12.0, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Victri", "fecha": "2026-11-02"}, {"id": 1793619241737, "tipo": "out", "monto": 24.5, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Duero", "fecha": "2026-11-02"}, {"id": 1793619280032, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "Movil", "fecha": "2026-11-02"}, {"id": 1793619317641, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Ambos", "nota": "Diente", "fecha": "2026-11-02"}, {"id": 1793619354480, "tipo": "in", "monto": 1738.46, "categoria": "Nómina", "quien": "Raul", "nota": "Raul", "fecha": "2026-11-02"}, {"id": 1793619382063, "tipo": "out", "monto": 3.78, "categoria": "Trabajo", "quien": "Ambos", "nota": "Eci", "fecha": "2026-11-02"}, {"id": 1793619439826, "tipo": "in", "monto": 16.26, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "Raul trade", "fecha": "2026-11-02"}, {"id": 1793619470833, "tipo": "in", "monto": 2296.22, "categoria": "Nómina", "quien": "Elena", "nota": "Elena", "fecha": "2026-11-02"}, {"id": 1793619496446, "tipo": "in", "monto": 26.11, "categoria": "Intereses / Dividendos", "quien": "Ambos", "nota": "Trade", "fecha": "2026-11-02"}, {"id": 1793744719282, "tipo": "out", "monto": 96.48, "categoria": "Salud / Farmacia", "quien": "Ambos", "nota": "Diente", "fecha": "2026-11-03"}, {"id": 1793744736937, "tipo": "out", "monto": 5.14, "categoria": "Alimentación", "quien": "Ambos", "nota": "Super", "fecha": "2026-11-03"}, {"id": 1793877741699, "tipo": "out", "monto": 2.0, "categoria": "Otros gastos", "quien": "Ambos", "nota": "Certificado titularidad", "fecha": "2026-11-04"}, {"id": 1793973509745, "tipo": "out", "monto": 6.5, "categoria": "Alimentación", "quien": "Ambos", "nota": "Super", "fecha": "2026-11-05"}, {"id": 1793973528729, "tipo": "out", "monto": 8.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "Netflix", "fecha": "2026-11-06"}, {"id": 1794086035241, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-11-07"}, {"id": 1794086046312, "tipo": "out", "monto": 13.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-11-07"}, {"id": 1794154165041, "tipo": "out", "monto": 1990.0, "categoria": "boda", "quien": "Ambos", "nota": "Barra libre", "fecha": "2026-11-08"}, {"id": 1794154193307, "tipo": "out", "monto": 14.5, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Bocatas finca boda", "fecha": "2026-11-08"}, {"id": 1794154204247, "tipo": "out", "monto": 150.0, "categoria": "boda", "quien": "Ambos", "nota": "Fotomaton", "fecha": "2026-11-08"}, {"id": 1794178981081, "tipo": "out", "monto": 35.99, "categoria": "Alimentación", "quien": "Ambos", "nota": "Amazon fresh", "fecha": "2026-11-08"}, {"id": 1794243263673, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Raul", "fecha": "2026-11-09"}, {"id": 1794520965916, "tipo": "out", "monto": 21.0, "categoria": "Ocio / Entretenimiento", "quien": "Raul", "nota": "Raul y amigos", "fecha": "2026-11-12"}, {"id": 1794520975437, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-11-12"}, {"id": 1794521044942, "tipo": "out", "monto": 1962.5, "categoria": "Cuota / Hipoteca", "quien": "Ambos", "nota": "", "fecha": "2026-11-12"}, {"id": 1794521982215, "tipo": "out", "monto": 16.13, "categoria": "Belleza", "quien": "Ambos", "nota": "Justformen", "fecha": "2026-11-12"}, {"id": 1794522457027, "tipo": "out", "monto": 31.71, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Proteina", "fecha": "2026-11-12"}, {"id": 1794568952501, "tipo": "out", "monto": 99.46, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona efectivo", "fecha": "2026-11-13"}, {"id": 1794673808480, "tipo": "out", "monto": 3.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peajes", "fecha": "2026-11-14"}, {"id": 1794673830864, "tipo": "out", "monto": 12.8, "categoria": "Ocio / Entretenimiento", "quien": "Elena", "nota": "Nita y amigita", "fecha": "2026-11-14"}, {"id": 1794861957762, "tipo": "out", "monto": 2.25, "categoria": "Ocio / Entretenimiento", "quien": "Ambos", "nota": "Ocionita", "fecha": "2026-11-16"}, {"id": 1794861998594, "tipo": "out", "monto": 11.79, "categoria": "Alimentación", "quien": "Ambos", "nota": "Carrefour", "fecha": "2026-11-16"}, {"id": 1794862119328, "tipo": "in", "monto": 50.0, "categoria": "Familiares", "quien": "Raul", "nota": "Padres Raul", "fecha": "2026-11-07"}, {"id": 1794862129325, "tipo": "in", "monto": 20.0, "categoria": "Familiares", "quien": "Elena", "nota": "Abuelos nita", "fecha": "2026-11-16"}, {"id": 1794930485568, "tipo": "out", "monto": 5.55, "categoria": "Trabajo", "quien": "Ambos", "nota": "Cafe", "fecha": "2026-11-17"}, {"id": 1794930496943, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Abono trabajo", "fecha": "2026-11-17"}, {"id": 1794979701796, "tipo": "out", "monto": 50.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Gasolina", "fecha": "2026-11-18"}, {"id": 1795026450972, "tipo": "out", "monto": 3.83, "categoria": "Trabajo", "quien": "Ambos", "nota": "Caramelo", "fecha": "2026-11-18"}, {"id": 1795078799291, "tipo": "out", "monto": 5.4, "categoria": "Alimentación", "quien": "Ambos", "nota": "Carrefour", "fecha": "2026-11-19"}, {"id": 1795165164505, "tipo": "out", "monto": 13.21, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Creatina", "fecha": "2026-11-20"}, {"id": 1795173735681, "tipo": "out", "monto": 180.0, "categoria": "boda", "quien": "Ambos", "nota": "Fuegos", "fecha": "2026-11-20"}, {"id": 1795173776297, "tipo": "out", "monto": 200.0, "categoria": "boda", "quien": "Ambos", "nota": "Fuegos", "fecha": "2026-11-20"}, {"id": 1795259768371, "tipo": "out", "monto": 30.6, "categoria": "boda", "quien": "Ambos", "nota": "", "fecha": "2026-11-21"}, {"id": 1795259782773, "tipo": "out", "monto": 50.0, "categoria": "Vivienda / Alquiler", "quien": "Ambos", "nota": "Lotería y porra", "fecha": "2026-11-21"}, {"id": 1795259807183, "tipo": "out", "monto": 3.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peajes", "fecha": "2026-11-21"}, {"id": 1795259821262, "tipo": "out", "monto": 11.9, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Telepizza", "fecha": "2026-11-21"}, {"id": 1795262554532, "tipo": "out", "monto": 78.88, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-11-21"}, {"id": 1795290852426, "tipo": "out", "monto": 27.74, "categoria": "boda", "quien": "Ambos", "nota": "Fotos", "fecha": "2026-11-21"}, {"id": 1795360425226, "tipo": "out", "monto": 113.2, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Pitu", "fecha": "2026-11-22"}, {"id": 1795462272353, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-11-23"}, {"id": 1795462320994, "tipo": "out", "monto": 2.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-11-23"}, {"id": 1795513091085, "tipo": "in", "monto": 500.0, "categoria": "Otros ingresos", "quien": "Ambos", "nota": "Venta play", "fecha": "2026-11-24"}, {"id": 1795526871368, "tipo": "out", "monto": 2200.0, "categoria": "boda", "quien": "Ambos", "nota": "Viaje novios", "fecha": "2026-11-24"}, {"id": 1795526886024, "tipo": "out", "monto": 313.0, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Coche elena", "fecha": "2026-11-24"}, {"id": 1795612757367, "tipo": "out", "monto": 6.0, "categoria": "Trabajo", "quien": "Ambos", "nota": "Cafe", "fecha": "2026-11-25"}, {"id": 1795711450160, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "Movil", "fecha": "2026-11-26"}, {"id": 1795711462432, "tipo": "out", "monto": 45.0, "categoria": "Salud / Farmacia", "quien": "Ambos", "nota": "Fisio", "fecha": "2026-11-26"}, {"id": 1795789636531, "tipo": "out", "monto": 116.48, "categoria": "Otros gastos", "quien": "Ambos", "nota": "Compra amazon", "fecha": "2026-11-27"}, {"id": 1795789653626, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-11-27"}, {"id": 1795789662355, "tipo": "out", "monto": 17.0, "categoria": "Ocio / Entretenimiento", "quien": "Raul", "nota": "Raul", "fecha": "2026-11-27"}, {"id": 1795865551460, "tipo": "out", "monto": 2.65, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Parking elena", "fecha": "2026-11-28"}, {"id": 1795901571311, "tipo": "out", "monto": 30.0, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Gasolina raul", "fecha": "2026-11-28"}, {"id": 1795958094458, "tipo": "out", "monto": 2.6, "categoria": "Trabajo", "quien": "Raul", "nota": "Raul", "fecha": "2026-11-29"}, {"id": 1795958101857, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-11-29"}, {"id": 1795989382568, "tipo": "out", "monto": 23.8, "categoria": "Restaurantes", "quien": "Ambos", "nota": "Goiko", "fecha": "2026-11-29"}, {"id": 1796040985602, "tipo": "out", "monto": 7.65, "categoria": "Trabajo", "quien": "Ambos", "nota": "", "fecha": "2026-11-30"}, {"id": 1796062787433, "tipo": "out", "monto": 3.9, "categoria": "Suministros (luz/agua/gas)", "quien": "Ambos", "nota": "Pila", "fecha": "2026-11-30"}, {"id": 1796063440365, "tipo": "out", "monto": 46.8, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Gasolina elena", "fecha": "2026-11-30"}, {"id": 1796065076608, "tipo": "out", "monto": 88.59, "categoria": "Alimentación", "quien": "Ambos", "nota": "Mercadona", "fecha": "2026-11-30"}, {"id": 1796072138365, "tipo": "in", "monto": 16.13, "categoria": "devoluciones", "quien": "Ambos", "nota": "Amazon", "fecha": "2026-11-30"}, {"id": 1796072191097, "tipo": "out", "monto": 7.3, "categoria": "Trabajo", "quien": "Ambos", "nota": "Abono", "fecha": "2026-11-29"}, {"id": 1796072239880, "tipo": "out", "monto": 2.1, "categoria": "Alimentación", "quien": "Ambos", "nota": "Cesta dorada", "fecha": "2026-11-28"}, {"id": 1796072347555, "tipo": "in", "monto": 7.0, "categoria": "Freelance / Extra / vinted", "quien": "Ambos", "nota": "Ingreso", "fecha": "2026-11-30"}, {"id": 1796072526179, "tipo": "in", "monto": 2452.4, "categoria": "Nómina", "quien": "Elena", "nota": "Elena", "fecha": "2026-12-01"}, {"id": 1796072574156, "tipo": "in", "monto": 2043.55, "categoria": "Nómina", "quien": "Raul", "nota": "Nomina raul", "fecha": "2026-12-01"}, {"id": 1796372513023, "tipo": "in", "monto": 43.12, "categoria": "Intereses / Dividendos", "quien": "Elena", "nota": "Elena bbva", "fecha": "2026-12-04"}, {"id": 1796372546647, "tipo": "in", "monto": 43.12, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "Raul bbva", "fecha": "2026-12-04"}, {"id": 1796372594565, "tipo": "out", "monto": 96.4, "categoria": "Salud / Farmacia", "quien": "Elena", "nota": "Dentista elena", "fecha": "2026-12-01"}, {"id": 1796372610938, "tipo": "out", "monto": 36.0, "categoria": "Facturas hogar (moviles/luz)", "quien": "Ambos", "nota": "Moviles", "fecha": "2026-12-01"}, {"id": 1796372658519, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Gym", "fecha": "2026-12-01"}, {"id": 1796372682271, "tipo": "out", "monto": 54.95, "categoria": "Gimnasio / Deporte", "quien": "Ambos", "nota": "Gym", "fecha": "2026-12-01"}, {"id": 1796372702772, "tipo": "out", "monto": 3.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "Peaje", "fecha": "2026-12-04"}, {"id": 1796372723987, "tipo": "out", "monto": 132.83, "categoria": "Salud / Farmacia", "quien": "Raul", "nota": "Diente raul", "fecha": "2026-12-02"}, {"id": 1796372742795, "tipo": "out", "monto": 14.5, "categoria": "Restaurantes", "quien": "Elena", "nota": "Elena", "fecha": "2026-12-04"}, {"id": 1796372763896, "tipo": "out", "monto": 2.0, "categoria": "Alimentación", "quien": "Ambos", "nota": "", "fecha": "2026-12-04"}, {"id": 1796372785765, "tipo": "out", "monto": 18.9, "categoria": "Restaurantes", "quien": "Elena", "nota": "Elena y amigos", "fecha": "2026-12-03"}, {"id": 1796372812029, "tipo": "out", "monto": 82.0, "categoria": "Restaurantes", "quien": "Raul", "nota": "Comida v1 raul", "fecha": "2026-12-03"}, {"id": 1796372828565, "tipo": "out", "monto": 4.7, "categoria": "Alimentación", "quien": "Ambos", "nota": "Bollos", "fecha": "2026-12-03"}, {"id": 1796416088062, "tipo": "out", "monto": 3.7, "categoria": "Transporte / Combustible / peaje", "quien": "Elena", "nota": "Elena casa marta", "fecha": "2026-12-04"}, {"id": 1796416097292, "tipo": "out", "monto": 0.5, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-12-04"}, {"id": 1796416176523, "tipo": "in", "monto": 12.94, "categoria": "Intereses / Dividendos", "quien": "Raul", "nota": "Trade raul", "fecha": "2026-12-04"}, {"id": 1796453846110, "tipo": "out", "monto": 7.3, "categoria": "Transporte / Combustible / peaje", "quien": "Raul", "nota": "Abono raul", "fecha": "2026-12-05"}, {"id": 1796453859131, "tipo": "out", "monto": 8.99, "categoria": "Suscripciones", "quien": "Ambos", "nota": "Netflix", "fecha": "2026-12-05"}, {"id": 1796503053374, "tipo": "out", "monto": 1.0, "categoria": "Transporte / Combustible / peaje", "quien": "Ambos", "nota": "", "fecha": "2026-12-05"}, {"id": 1796503064706, "tipo": "out", "monto": 6.77, "categoria": "Trabajo", "quien": "Ambos", "nota": "", "fecha": "2026-12-05"}, {"id": 1796503083923, "tipo": "out", "monto": 13.23, "categoria": "Alimentación", "quien": "Ambos", "nota": "Coviran", "fecha": "2026-12-05"}, {"id": 1796503113528, "tipo": "in", "monto": 20.38, "categoria": "Intereses / Dividendos", "quien": "Ambos", "nota": "Trade", "fecha": "2026-12-05"}, {"id": 1796565274640, "tipo": "out", "monto": 1.43, "categoria": "Trabajo", "quien": "Ambos", "nota": "", "fecha": "2026-12-06"}, {"id": 1796671688204, "tipo": "out", "monto": 4.0, "categoria": "Ropa / Calzado", "quien": "Elena", "nota": "Pinza elena", "fecha": "2026-12-07"}, {"id": 1796719540146, "tipo": "out", "monto": 8.15, "categoria": "Alimentación", "quien": "Ambos", "nota": "Coviran", "fecha": "2026-12-07"}, {"id": 1796808434436, "tipo": "out", "monto": 80.0, "categoria": "Otros gastos", "quien": "Otros", "nota": "Regalo irene", "fecha": "2026-12-09"}, {"id": 1796874347097, "tipo": "out", "monto": 3.0, "categoria": "Trabajo", "quien": "Raul", "nota": "Raul", "fecha": "2026-12-10"}, {"id": 1796879099486, "tipo": "out", "monto": 8.69, "categoria": "Belleza", "quien": "Ambos", "nota": "", "fecha": "2026-12-10"}], "ahorro": [{"id": 9000, "tipo": "in", "monto": 2218.92, "nota": "Cierre MAYO 2026", "fecha": "2026-05-31"}, {"id": 9001, "tipo": "out", "monto": 291.62, "nota": "Cierre JUNIO 2026", "fecha": "2026-06-30"}, {"id": 9002, "tipo": "in", "monto": 642.99, "nota": "Cierre JULIO 2026", "fecha": "2026-07-31"}, {"id": 1788259510550, "tipo": "out", "monto": 842.88, "nota": "Cierre AGOSTO 2026", "fecha": "2026-08-31"}, {"id": 1790857231862, "tipo": "in", "monto": 726.5, "nota": "Cierre septiembre 2026", "fecha": "2026-10-01"}, {"id": 1793619746060, "tipo": "out", "monto": 1063.49, "nota": "Cierre Octubre", "fecha": "2026-11-02"}, {"id": 1796072461399, "tipo": "out", "monto": 3839.15, "nota": "Mes de noviembre", "fecha": "2026-11-30"}], "cierres": [{"mes": "2026-05", "valor": 2218.92}, {"mes": "2026-06", "valor": -291.62}, {"mes": "2026-07", "valor": 642.99}, {"mes": "2026-08", "valor": -842.88}, {"mes": "2026-09", "valor": 726.5}, {"mes": "2026-10", "valor": -1063.49}, {"mes": "2026-11", "valor": -3839.15}], "cierresAnuales": [], "ahorroInicial": 0.0};
+
+const DEFAULT_CATS_OUT = INITIAL_BACKUP.config.catsOut;
+const DEFAULT_CATS_IN = INITIAL_BACKUP.config.catsIn;
+const MESES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
+
+const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+
+function iconFor(cat){
+  const c = (cat || '').toLowerCase();
+  if(c.includes('aliment') || c.includes('super')) return '🛒';
+  if(c.includes('restaur')) return '🍽️';
+  if(c.includes('hipoteca') || c.includes('vivienda') || c.includes('casa')) return '🏠';
+  if(c.includes('factura') || c.includes('suministro') || c.includes('luz')) return '💡';
+  if(c.includes('transporte') || c.includes('gasolina') || c.includes('combustible')) return '⛽';
+  if(c.includes('vehículo') || c.includes('coche')) return '🚗';
+  if(c.includes('salud') || c.includes('farmacia') || c.includes('dentista')) return '🩺';
+  if(c.includes('gimnasio') || c.includes('deporte')) return '💪';
+  if(c.includes('ropa') || c.includes('calzado')) return '👕';
+  if(c.includes('ocio')) return '🎉';
+  if(c.includes('suscrip')) return '📺';
+  if(c.includes('educa')) return '📚';
+  if(c.includes('viaje') || c.includes('vacacion')) return '✈️';
+  if(c.includes('trabajo')) return '💼';
+  if(c.includes('belleza')) return '✨';
+  if(c.includes('boda')) return '💍';
+  if(c.includes('nómina')) return '💰';
+  if(c.includes('intereses') || c.includes('dividendos')) return '📈';
+  if(c.includes('familiar')) return '👨‍👩‍👧';
+  if(c.includes('devoluc')) return '↩️';
+  return '🧾';
+}
+
+function detectarQuien(nota, cat){
+  const txt = ((nota || '') + ' ' + (cat || '')).toLowerCase();
+  const tieneRaul = /\braul\b|\braúl\b/.test(txt);
+  const tieneElena = /\belena\b|\bnita\b/.test(txt);
+  if(tieneRaul && tieneElena) return 'Ambos';
+  if(tieneRaul) return 'Raul';
+  if(tieneElena) return 'Elena';
+  if(/\bfamiliar|\bpadres|\babuelos|\bamig|\bsanti|\bana\b|\bmarta\b|\bjudith|\birene\b/.test(txt)) return 'Otros';
+  return 'Ambos';
+}
+
+function normalizarMovimiento(m){
+  return {
+    ...m,
+    monto: round2(m.monto),
+    quien: m.quien || detectarQuien(m.nota, m.categoria)
+  };
+}
+
+function normalizarCierres(arr){
+  const limpio = (arr || []).map(c=>{
+    if(c && c.mes !== undefined && c.valor !== undefined) return { mes: c.mes, valor: round2(c.valor) };
+    if(c && c.mesKey !== undefined) return { mes: c.mesKey, valor: round2(c.valor !== undefined ? c.valor : c.balance) };
+    return null;
+  }).filter(c => c && c.mes && typeof c.valor === 'number' && !isNaN(c.valor));
+  const mapa = {};
+  limpio.forEach(c => { mapa[c.mes] = c; });
+  return Object.values(mapa);
+}
+
+// Precarga automática si localStorage está vacío o aún no tiene el backup v3
+const yaInicializado = localStorage.getItem('cf_v3_seeded');
+let config = JSON.parse(localStorage.getItem('cf_config') || 'null') || JSON.parse(JSON.stringify(INITIAL_BACKUP.config));
+let movimientos = JSON.parse(localStorage.getItem('cf_movimientos') || 'null');
+let ahorro = JSON.parse(localStorage.getItem('cf_ahorro') || 'null');
+let cierres = JSON.parse(localStorage.getItem('cf_cierres') || 'null');
+let cierresAnuales = JSON.parse(localStorage.getItem('cf_cierres_anuales') || 'null');
+let ahorroInicial = localStorage.getItem('cf_ahorro_inicial');
+
+if(!yaInicializado || !movimientos || movimientos.length === 0){
+  config = JSON.parse(JSON.stringify(INITIAL_BACKUP.config));
+  movimientos = INITIAL_BACKUP.movimientos.map(normalizarMovimiento);
+  ahorro = INITIAL_BACKUP.ahorro.map(a => ({ ...a, monto: round2(a.monto) }));
+  cierres = normalizarCierres(INITIAL_BACKUP.cierres);
+  cierresAnuales = INITIAL_BACKUP.cierresAnuales.map(c => ({ ...c, total: round2(c.total) }));
+  ahorroInicial = round2(INITIAL_BACKUP.ahorroInicial);
+  localStorage.setItem('cf_v3_seeded', '1');
+} else {
+  movimientos = movimientos.map(normalizarMovimiento);
+  ahorro = (ahorro || []).map(a => ({ ...a, monto: round2(a.monto) }));
+  cierres = normalizarCierres(cierres || []);
+  cierresAnuales = (cierresAnuales || []).map(c => ({ ...c, total: round2(c.total) }));
+  ahorroInicial = round2(parseFloat(ahorroInicial || '0') || 0);
+}
+
+let modo = 'in', catSel = null, whoSel = 'Ambos', modoAh = 'in';
+// Abrimos directamente en el último mes con movimientos (o el mes actual)
+const ultimaFecha = movimientos.length ? movimientos.map(m=>m.fecha).sort().pop() : new Date().toISOString().slice(0,10);
+let cursorMes = new Date(ultimaFecha + 'T00:00:00');
+cursorMes.setDate(1);
+
+let filtroCatSel = '';
+let filtroWhoSel = 'TODOS';
+let compCatSel = 'Alimentación';
+
+const $ = id => document.getElementById(id);
+const fmt = n => round2(n).toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+const mesKeyOf = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const colorFor = (name, list) => `hsl(${(Math.max(0, list.indexOf(name)) * 47) % 360}, 68%, 46%)`;
+
+let compSlots = [ mesKeyOf(cursorMes), mesKeyOf(new Date(cursorMes.getFullYear(), cursorMes.getMonth()-1, 1)) ];
+
+function guardarTodo(){
+  localStorage.setItem('cf_config', JSON.stringify(config));
+  localStorage.setItem('cf_movimientos', JSON.stringify(movimientos));
+  localStorage.setItem('cf_ahorro', JSON.stringify(ahorro));
+  localStorage.setItem('cf_cierres', JSON.stringify(cierres));
+  localStorage.setItem('cf_cierres_anuales', JSON.stringify(cierresAnuales));
+  localStorage.setItem('cf_ahorro_inicial', String(ahorroInicial));
+}
+guardarTodo();
+
+function descargarCSV(filename, rows){
+  const csv = rows.map(r => r.map(c => {
+    const s = String(c ?? '');
+    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+}
+
+/* ---------- TABS ---------- */
+document.querySelectorAll('.tabbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ['mov','ahorro','comparativa','ajustes'].forEach(t=>{
+      $('view'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('hidden', t!==btn.dataset.tab);
+    });
+    if(btn.dataset.tab==='ajustes') renderAjustes();
+    if(btn.dataset.tab==='ahorro') renderAhorro();
+    if(btn.dataset.tab==='comparativa') renderComparativa();
+  });
+});
+
+/* ---------- FILTRO PERSONA ---------- */
+document.querySelectorAll('.whoPill').forEach(pill=>{
+  pill.addEventListener('click', ()=>{
+    document.querySelectorAll('.whoPill').forEach(p=>p.classList.remove('active'));
+    pill.classList.add('active');
+    filtroWhoSel = pill.dataset.filter;
+    renderMov();
+  });
+});
+
+/* ---------- MOVIMIENTOS ---------- */
+function balanceDelMes(mesKey, whoFilter = 'TODOS'){
+  const delMes = movimientos.filter(m => {
+    const okMes = m.fecha.slice(0,7) === mesKey;
+    const okWho = whoFilter === 'TODOS' || (m.quien || 'Ambos') === whoFilter;
+    return okMes && okWho;
+  });
+  const ingresos = round2(delMes.filter(m=>m.tipo==='in').reduce((a,m)=>a+m.monto,0));
+  const gastos = round2(delMes.filter(m=>m.tipo==='out').reduce((a,m)=>a+m.monto,0));
+  return { ingresos, gastos, balance: round2(ingresos-gastos), delMes };
+}
+
+function poblarFiltroCat(){
+  const sel = $('filtroCat');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">Filtrar por categoría (todas)</option>';
+  const gOut = document.createElement('optgroup'); gOut.label = 'Gastos';
+  config.catsOut.forEach(c=>{ const o=document.createElement('option'); o.value='out|'+c; o.textContent=c; gOut.appendChild(o); });
+  const gIn = document.createElement('optgroup'); gIn.label = 'Ingresos';
+  config.catsIn.forEach(c=>{ const o=document.createElement('option'); o.value='in|'+c; o.textContent=c; gIn.appendChild(o); });
+  sel.appendChild(gOut); sel.appendChild(gIn);
+  sel.value = prev || '';
+}
+$('filtroCat').addEventListener('change', ()=>{ filtroCatSel = $('filtroCat').value; renderMov(); });
+
+function renderMov(){
+  const mesKey = mesKeyOf(cursorMes);
+  const { ingresos, gastos, balance: saldo, delMes } = balanceDelMes(mesKey, filtroWhoSel);
+  const totalMesTodos = balanceDelMes(mesKey, 'TODOS');
+
+  const prevD = new Date(cursorMes.getFullYear(), cursorMes.getMonth()-1, 1);
+  const prevStats = balanceDelMes(mesKeyOf(prevD), filtroWhoSel);
+  const ritmoEl = $('ritmoBadge');
+  if(prevStats.gastos > 0){
+    const diff = round2(gastos - prevStats.gastos);
+    if(diff <= 0){
+      ritmoEl.textContent = `${fmt(Math.abs(diff))} menos que mes ant.`;
+      ritmoEl.className = 'ritmo-badge good';
+    } else {
+      ritmoEl.textContent = `+${fmt(diff)} vs mes ant.`;
+      ritmoEl.className = 'ritmo-badge warn';
+    }
+  } else {
+    ritmoEl.textContent = filtroWhoSel === 'TODOS' ? 'Vista global' : `Filtro: ${filtroWhoSel}`;
+    ritmoEl.className = 'ritmo-badge';
+  }
+
+  $('saldoLabelTxt').textContent = filtroWhoSel === 'TODOS' ? 'Saldo del mes' : `Saldo · ${filtroWhoSel === 'Raul' ? 'Raúl' : filtroWhoSel}`;
+  $('saldoTxt').textContent = fmt(saldo);
+  $('saldoTxt').classList.toggle('neg', saldo < 0);
+  $('inTxt').textContent = fmt(ingresos);
+  $('outTxt').textContent = fmt(gastos);
+  $('mesLabel').textContent = MESES[cursorMes.getMonth()] + ' ' + cursorMes.getFullYear();
+
+  const porCat = {};
+  delMes.filter(m=>m.tipo==='out').forEach(m=>{ porCat[m.categoria] = round2((porCat[m.categoria]||0) + m.monto); });
+  const entries = Object.entries(porCat).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const rankBody = $('rankBody');
+  if(entries.length===0){ $('rankWrap').classList.add('hidden'); }
+  else {
+    $('rankWrap').classList.remove('hidden');
+    const max = entries[0][1];
+    rankBody.innerHTML = entries.map(([cat,val])=>`
+      <div class="rankrow">
+        <div class="dot" style="background:${colorFor(cat, config.catsOut)}"></div>
+        <div class="nm">${cat}</div>
+        <div class="bar"><i style="width:${(val/max*100).toFixed(0)}%; background:${colorFor(cat, config.catsOut)}"></i></div>
+        <div class="vv num">${fmt(val)}</div>
+      </div>`).join('');
+  }
+
+  poblarFiltroCat();
+
+  const miniBtn = $('cierreMiniBtn');
+  const cerradoActual = cierres.find(c=>c.mes===mesKey);
+  if(cerradoActual){
+    miniBtn.textContent = `✓ Mes cerrado (${fmt(cerradoActual.valor)}) · Reabrir`;
+    miniBtn.classList.add('cerrado');
+    miniBtn.onclick = ()=>{
+      if(confirm('¿Reabrir este mes? Se quitará del acumulado de ahorro.')){
+        cierres = cierres.filter(c=>c.mes!==mesKey);
+        guardarTodo(); renderMov();
+      }
+    };
+  } else {
+    miniBtn.textContent = `Cerrar este mes (balance total: ${fmt(totalMesTodos.balance)})`;
+    miniBtn.classList.remove('cerrado');
+    miniBtn.onclick = ()=>{
+      cierres.push({ mes: mesKey, valor: round2(totalMesTodos.balance) });
+      guardarTodo(); renderMov();
+    };
+  }
+
+  let visibles = delMes;
+  if(filtroCatSel){
+    const [tipoF, catF] = filtroCatSel.split('|');
+    visibles = delMes.filter(m=>m.tipo===tipoF && m.categoria===catF);
+    const total = round2(visibles.reduce((s,m)=>s+m.monto,0));
+    $('filtroTotal').classList.remove('hidden');
+    $('filtroTotal').innerHTML = `Total en <b>${catF}</b>: <b>${fmt(total)}</b> (${visibles.length} mov.)`;
+  } else {
+    $('filtroTotal').classList.add('hidden');
+  }
+
+  const listEl = $('list');
+  if(visibles.length === 0){
+    listEl.innerHTML = `<div class="empty">Sin movimientos para este filtro.<br>Usa el apunte rápido o pulsa + Ingreso / + Gasto.</div>`;
+  } else {
+    const porFecha = {};
+    visibles.slice().sort((a,b)=> b.fecha.localeCompare(a.fecha) || b.id-a.id).forEach(m=>{ (porFecha[m.fecha] = porFecha[m.fecha]||[]).push(m); });
+    listEl.innerHTML = '';
+    Object.keys(porFecha).sort().reverse().forEach(fecha=>{
+      const grp = document.createElement('div'); grp.className = 'daygroup';
+      const dObj = new Date(fecha+'T00:00:00');
+      grp.innerHTML = `<div class="daylabel">${dObj.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'})}</div>`;
+      porFecha[fecha].forEach(m=>{
+        const it = document.createElement('div'); it.className='item';
+        const q = m.quien || 'Ambos';
+        it.innerHTML = `
+          <div class="catIcon">${iconFor(m.categoria)}</div>
+          <div class="info">
+            <div class="topLine">
+              <div class="cat">${m.categoria}</div>
+              <span class="whoBadge who-${q}">${q === 'Raul' ? 'Raúl' : q}</span>
+            </div>
+            ${m.nota ? `<div class="nota">${m.nota}</div>` : ''}
+          </div>
+          <div class="monto num ${m.tipo==='in'?'pos':'neg'}">${m.tipo==='in'?'+':'-'}${fmt(m.monto)}</div>`;
+        it.addEventListener('click', ()=>{
+          if(confirm('¿Eliminar este movimiento?')){ movimientos = movimientos.filter(x=>x.id!==m.id); guardarTodo(); renderMov(); }
+        });
+        grp.appendChild(it);
+      });
+      listEl.appendChild(grp);
+    });
+  }
+}
+
+/* ---------- APUNTE RÁPIDO ESTILO BOTI ---------- */
+function adivinarCategoria(texto){
+  const t = texto.toLowerCase();
+  if(/mercadona|ahorramas|carrefour|lidl|coviran|aldi|dia|pan|fruta|super/.test(t)) return 'Alimentación';
+  if(/gasolina|repsol|cepsa|peaje|abono|metro|cabify|uber|parking/.test(t)) return 'Transporte / Combustible / peaje';
+  if(/restaurante|cena|goiko|telepizza|burger|mcdonald|bar\b|birra|copa/.test(t)) return 'Restaurantes';
+  if(/dentista|farmacia|medico|fisio|pastilla/.test(t)) return 'Salud / Farmacia';
+  if(/gym|gimnasio|futbol|proteina|creatina/.test(t)) return 'Gimnasio / Deporte';
+  if(/netflix|spotify|prime|suscrip/.test(t)) return 'Suscripciones';
+  if(/peluquer|cejas|uñas|crema|maquillaje/.test(t)) return 'Belleza';
+  if(/zara|primark|ropa|vestido|calzado/.test(t)) return 'Ropa / Calzado';
+  if(/hipoteca|casa|alquiler/.test(t)) return 'Cuota / Hipoteca';
+  if(/cafe|desayuno|vending|trabajo/.test(t)) return 'Trabajo';
+  return config.catsOut[0] || 'Otros gastos';
+}
+
+$('quickBtn').addEventListener('click', ()=>{
+  const raw = $('quickInput').value.trim();
+  if(!raw) return;
+  const matchNum = raw.match(/(\d+(?:[.,]\d{1,2})?)/);
+  if(!matchNum){
+    alert('Escribe un importe en el apunte rápido (ej: "Mercadona 42,50 elena").');
+    return;
+  }
+  const monto = round2(parseFloat(matchNum[1].replace(',', '.')));
+  let fecha = new Date().toISOString().slice(0,10);
+  if(/\bayer\b/i.test(raw)){
+    const d = new Date(); d.setDate(d.getDate()-1);
+    fecha = d.toISOString().slice(0,10);
+  }
+  const notaLimpia = raw.replace(matchNum[0], '').replace(/\bayer\b|\bhoy\b/gi, '').replace(/\s+/g, ' ').trim();
+  const quien = detectarQuien(notaLimpia, '');
+  const categoria = adivinarCategoria(notaLimpia);
+
+  movimientos.push({
+    id: Date.now(),
+    tipo: 'out',
+    monto,
+    categoria,
+    quien,
+    nota: notaLimpia,
+    fecha
+  });
+  $('quickInput').value = '';
+  cursorMes = new Date(fecha + 'T00:00:00'); cursorMes.setDate(1);
+  guardarTodo();
+  renderMov();
+});
+$('quickInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('quickBtn').click(); });
+
+$('prevM').addEventListener('click', ()=>{ cursorMes.setMonth(cursorMes.getMonth()-1); renderMov(); });
+$('nextM').addEventListener('click', ()=>{ cursorMes.setMonth(cursorMes.getMonth()+1); renderMov(); });
+
+$('exportMesBtn').addEventListener('click', ()=>{
+  const mesKey = mesKeyOf(cursorMes);
+  const { delMes } = balanceDelMes(mesKey, 'TODOS');
+  const rows = [['Fecha','Tipo','Quién','Categoría','Concepto','Importe (€)']];
+  delMes.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(m=>{
+    rows.push([m.fecha, m.tipo==='in'?'Ingreso':'Gasto', m.quien||'Ambos', m.categoria, m.nota||'', m.monto.toFixed(2)]);
+  });
+  descargarCSV(`movimientos_${MESES[cursorMes.getMonth()]}_${cursorMes.getFullYear()}.csv`, rows);
+});
+
+document.querySelectorAll('.whoOpt').forEach(opt=>{
+  opt.addEventListener('click', ()=>{
+    whoSel = opt.dataset.who;
+    document.querySelectorAll('.whoOpt').forEach(o=>o.classList.remove('active'));
+    opt.classList.add('active');
+  });
+});
+
+function setWhoModal(w){
+  whoSel = w;
+  document.querySelectorAll('.whoOpt').forEach(o=>o.classList.toggle('active', o.dataset.who === w));
+}
+
+function abrirSheet(tipo){
+  modo = tipo; catSel = null;
+  setWhoModal(filtroWhoSel !== 'TODOS' ? filtroWhoSel : 'Ambos');
+  $('sheetTitle').textContent = tipo==='in' ? 'Nuevo ingreso' : 'Nuevo gasto';
+  $('amount').value=''; $('nota').value=''; $('fecha').value = new Date().toISOString().slice(0,10);
+  const cats = tipo==='in' ? config.catsIn : config.catsOut;
+  const chipsEl = $('chips'); chipsEl.innerHTML = '';
+  cats.forEach(c=>{
+    const chip = document.createElement('div'); chip.className = 'chip'; chip.textContent = c;
+    chip.addEventListener('click', ()=>{ catSel = c; [...chipsEl.children].forEach(ch=>ch.classList.remove('active')); chip.classList.add('active'); });
+    chipsEl.appendChild(chip);
+  });
+  if(chipsEl.firstChild) chipsEl.firstChild.click();
+  $('overlay').classList.add('show');
+  setTimeout(()=>$('amount').focus(), 200);
+}
+$('btnIn').addEventListener('click', ()=>abrirSheet('in'));
+$('btnOut').addEventListener('click', ()=>abrirSheet('out'));
+$('cancelBtn').addEventListener('click', ()=> $('overlay').classList.remove('show'));
+$('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') $('overlay').classList.remove('show'); });
+$('saveBtn').addEventListener('click', ()=>{
+  const monto = round2(parseFloat($('amount').value.replace(',', '.').trim()));
+  if(!monto || monto<=0){ alert('Introduce un importe válido.'); return; }
+  if(!catSel){ alert('Elige una categoría.'); return; }
+  const fechaVal = $('fecha').value || new Date().toISOString().slice(0,10);
+  movimientos.push({
+    id: Date.now(),
+    tipo: modo,
+    monto,
+    categoria: catSel,
+    quien: whoSel,
+    nota: $('nota').value.trim(),
+    fecha: fechaVal
+  });
+  cursorMes = new Date(fechaVal + 'T00:00:00'); cursorMes.setDate(1);
+  guardarTodo(); $('overlay').classList.remove('show'); renderMov();
+});
+
+/* ---------- AHORRO ---------- */
+function renderAhorro(){
+  const entradas = round2(ahorro.filter(a=>a.tipo==='in').reduce((s,a)=>s+a.monto,0));
+  const salidas = round2(ahorro.filter(a=>a.tipo==='out').reduce((s,a)=>s+a.monto,0));
+  const saldo = round2(entradas - salidas);
+  $('ahSaldoTxt').textContent = fmt(saldo);
+  $('ahSaldoTxt').classList.toggle('neg', saldo<0);
+  $('ahInTxt').textContent = fmt(entradas);
+  $('ahOutTxt').textContent = fmt(salidas);
+
+  const listEl = $('listAhorro');
+  if(ahorro.length===0){ listEl.innerHTML = '<div class="empty">Sin movimientos de ahorro todavía.</div>'; }
+  else {
+    const porFecha = {};
+    ahorro.slice().sort((a,b)=> b.fecha.localeCompare(a.fecha) || b.id-a.id).forEach(m=>{ (porFecha[m.fecha] = porFecha[m.fecha]||[]).push(m); });
+    listEl.innerHTML = '';
+    Object.keys(porFecha).sort().reverse().forEach(fecha=>{
+      const grp = document.createElement('div'); grp.className = 'daygroup';
+      const dObj = new Date(fecha+'T00:00:00');
+      grp.innerHTML = `<div class="daylabel">${dObj.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'})}</div>`;
+      porFecha[fecha].forEach(m=>{
+        const it = document.createElement('div'); it.className='item';
+        it.innerHTML = `
+          <div class="catIcon">${m.tipo==='in'?'📥':'📤'}</div>
+          <div class="info"><div class="cat">${m.tipo==='in'?'Entrada':'Salida'}</div>${m.nota ? `<div class="nota">${m.nota}</div>` : ''}</div>
+          <div class="monto num ${m.tipo==='in'?'pos':'neg'}">${m.tipo==='in'?'+':'-'}${fmt(m.monto)}</div>`;
+        it.addEventListener('click', ()=>{
+          if(confirm('¿Eliminar este movimiento de ahorro?')){ ahorro = ahorro.filter(x=>x.id!==m.id); guardarTodo(); renderAhorro(); }
+        });
+        grp.appendChild(it);
+      });
+      listEl.appendChild(grp);
+    });
+  }
+  renderCierres();
+  renderCierresAnuales();
+}
+
+$('btnAhIn').addEventListener('click', ()=>{ modoAh='in'; $('sheetTitleAh').textContent='Nueva entrada de ahorro'; $('amountAh').value=''; $('notaAh').value=''; $('fechaAh').value=new Date().toISOString().slice(0,10); $('overlayAh').classList.add('show'); setTimeout(()=>$('amountAh').focus(),200); });
+$('btnAhOut').addEventListener('click', ()=>{ modoAh='out'; $('sheetTitleAh').textContent='Nueva salida de ahorro'; $('amountAh').value=''; $('notaAh').value=''; $('fechaAh').value=new Date().toISOString().slice(0,10); $('overlayAh').classList.add('show'); setTimeout(()=>$('amountAh').focus(),200); });
+$('cancelBtnAh').addEventListener('click', ()=> $('overlayAh').classList.remove('show'));
+$('overlayAh').addEventListener('click', e=>{ if(e.target.id==='overlayAh') $('overlayAh').classList.remove('show'); });
+$('saveBtnAh').addEventListener('click', ()=>{
+  const monto = round2(parseFloat($('amountAh').value.replace(',', '.').trim()));
+  if(!monto || monto<=0){ alert('Introduce un importe válido.'); return; }
+  ahorro.push({ id: Date.now(), tipo: modoAh, monto, nota: $('notaAh').value.trim(), fecha: $('fechaAh').value || new Date().toISOString().slice(0,10) });
+  guardarTodo(); $('overlayAh').classList.remove('show'); renderAhorro();
+});
+
+$('exportAhorroMesBtn').addEventListener('click', ()=>{
+  const rows = [['Fecha','Tipo','Motivo','Importe (€)']];
+  ahorro.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(m=>{ rows.push([m.fecha, m.tipo==='in'?'Entrada':'Salida', m.nota||'', m.monto.toFixed(2)]); });
+  descargarCSV('ahorro_movimientos.csv', rows);
+});
+
+/* ---------- CIERRE MENSUAL ---------- */
+$('ahorroInicialInput').value = ahorroInicial ? ahorroInicial.toFixed(2) : '';
+$('ahorroInicialInput').addEventListener('change', ()=>{
+  const v = parseFloat($('ahorroInicialInput').value.replace(',', '.'));
+  ahorroInicial = isNaN(v) ? 0 : round2(v);
+  guardarTodo(); renderCierres();
+});
+
+function nombreMesCorto(mesKey){
+  const [y,mm] = mesKey.split('-');
+  const n = MESES[parseInt(mm,10)-1]; return n.charAt(0)+n.slice(1).toLowerCase()+' '+y;
+}
+
+function renderCierres(){
+  let acumulado = round2(ahorroInicial);
+  cierres.forEach(c=>{ acumulado = round2(acumulado + c.valor); });
+  $('totalAcumTxt').textContent = fmt(acumulado);
+  $('totalAcumTxt').classList.toggle('neg', acumulado<0);
+}
+
+$('exportCierresBtn').addEventListener('click', ()=>{
+  const rows = [['Mes','Ahorrado / Perdido (€)','Acumulado (€)']];
+  let acumulado = round2(ahorroInicial);
+  rows.push(['Ahorro inicial', '', acumulado.toFixed(2)]);
+  cierres.slice().sort((a,b)=>a.mes.localeCompare(b.mes)).forEach(c=>{
+    acumulado = round2(acumulado + c.valor);
+    rows.push([nombreMesCorto(c.mes), c.valor.toFixed(2), acumulado.toFixed(2)]);
+  });
+  descargarCSV('cierres_mensuales_ahorro.csv', rows);
+});
+
+/* ---------- CIERRE ANUAL ---------- */
+function renderCierresAnuales(){
+  const body = $('anualBody');
+  body.innerHTML = '';
+  const añosConCierres = [...new Set(cierres.map(c=>c.mes.split('-')[0]))].sort();
+  if(añosConCierres.length===0){
+    body.innerHTML = '<div class="empty" style="padding:14px 0;">Cierra al menos un mes para poder cerrar un año.</div>';
+    return;
+  }
+  añosConCierres.forEach(año=>{
+    const yaAnual = cierresAnuales.find(c=>String(c.año)===año);
+    const mesesDelAño = cierres.filter(c=>c.mes.startsWith(año));
+    const totalAño = round2(mesesDelAño.reduce((s,c)=>s+c.valor,0));
+    const row = document.createElement('div'); row.className = 'anualRow';
+    if(yaAnual){
+      row.innerHTML = `<div class="nombre">${año} — cerrado ✓</div><div class="valor num ${yaAnual.total>=0?'pos':'neg'}">${yaAnual.total>=0?'+':''}${fmt(yaAnual.total)}</div>`;
+    } else {
+      row.innerHTML = `
+        <div><div class="nombre">${año}</div><div class="estado">${mesesDelAño.length}/12 meses cerrados · provisional: <span class="num">${fmt(totalAño)}</span></div></div>
+        <button class="cerrarBtn" data-año="${año}">Cerrar año</button>`;
+      row.querySelector('.cerrarBtn').addEventListener('click', ()=>{
+        if(confirm(`¿Cerrar el ejercicio ${año}? El nuevo año seguirá acumulando desde aquí.`)){
+          cierresAnuales.push({ año: parseInt(año,10), total: totalAño });
+          guardarTodo(); renderCierresAnuales();
+        }
+      });
+    }
+    body.appendChild(row);
+  });
+}
+
+$('exportAnualBtn').addEventListener('click', ()=>{
+  const rows = [['Año','Ahorrado / Perdido en el año (€)']];
+  cierresAnuales.slice().sort((a,b)=>a.año-b.año).forEach(c=> rows.push([c.año, c.total.toFixed(2)]));
+  descargarCSV('cierres_anuales_ahorro.csv', rows);
+});
+
+/* ---------- COMPARATIVA ---------- */
+function renderComparativa(){
+  const catChips = $('compCatChips'); catChips.innerHTML = '';
+  config.catsOut.forEach(c=>{
+    const chip = document.createElement('div'); chip.className = 'compChip' + (compCatSel===c ? ' active' : ''); chip.textContent = c;
+    chip.addEventListener('click', ()=>{ compCatSel = c; renderComparativa(); });
+    catChips.appendChild(chip);
+  });
+
+  const añosDatos = movimientos.map(m => parseInt(m.fecha.slice(0,4),10)).filter(Boolean);
+  const añoMin = Math.min(2025, ...añosDatos);
+  const añoMax = Math.max(2029, ...añosDatos);
+
+  const slotsEl = $('compSlots'); slotsEl.innerHTML = '';
+  compSlots.forEach((mesKey, idx)=>{
+    const [y, m] = mesKey.split('-');
+    const row = document.createElement('div'); row.className = 'compSlotRow';
+    const selYear = document.createElement('select');
+    for(let yy=añoMin; yy<=añoMax; yy++){ const o=document.createElement('option'); o.value=yy; o.textContent=yy; if(String(yy)===y) o.selected=true; selYear.appendChild(o); }
+    const selMonth = document.createElement('select');
+    MESES.forEach((nm,i)=>{ const o=document.createElement('option'); o.value=String(i+1).padStart(2,'0'); o.textContent = nm.charAt(0)+nm.slice(1).toLowerCase(); if(o.value===m) o.selected=true; selMonth.appendChild(o); });
+    function actualizar(){ compSlots[idx] = selYear.value + '-' + selMonth.value; renderComparativa(); }
+    selYear.addEventListener('change', actualizar);
+    selMonth.addEventListener('change', actualizar);
+    row.appendChild(selMonth); row.appendChild(selYear);
+    if(compSlots.length > 2){
+      const rm = document.createElement('button'); rm.textContent = '✕';
+      rm.addEventListener('click', ()=>{ compSlots.splice(idx,1); renderComparativa(); });
+      row.appendChild(rm);
+    }
+    slotsEl.appendChild(row);
+  });
+
+  const wrap = $('compChartWrap');
+  if(!compCatSel){
+    wrap.innerHTML = '<div class="compEmpty">Elige una categoría para ver la comparativa.</div>';
+    return;
+  }
+  const ordenados = [...compSlots].sort();
+  const valores = ordenados.map(mesKey => round2(movimientos.filter(m=>m.tipo==='out' && m.categoria===compCatSel && m.fecha.slice(0,7)===mesKey).reduce((s,m)=>s+m.monto,0)));
+  const max = Math.max(...valores, 0.01);
+  wrap.innerHTML = `<div class="compChart">${ordenados.map((mesKey,i)=>`
+    <div class="compBarWrap">
+      <div class="compBarVal">${fmt(valores[i])}</div>
+      <div class="compBar" style="height:${Math.max(4,(valores[i]/max*135))}px; background:${colorFor(compCatSel, config.catsOut)}"></div>
+      <div class="compBarLabel">${nombreMesCorto(mesKey).split(' ')[0]}<br>${nombreMesCorto(mesKey).split(' ')[1]}</div>
+    </div>`).join('')}</div>`;
+}
+
+$('addSlotBtn').addEventListener('click', ()=>{
+  if(compSlots.length >= 6){ alert('Máximo 6 meses a comparar a la vez.'); return; }
+  compSlots.push(mesKeyOf(cursorMes));
+  renderComparativa();
+});
+
+/* ---------- AJUSTES Y CONFIG SUPABASE ---------- */
+$('sbUrlInput').value = localStorage.getItem('cf_sb_url') || '';
+$('sbKeyInput').value = localStorage.getItem('cf_sb_key') || '';
+
+function actualizarEstadoNube(){
+  const url = localStorage.getItem('cf_sb_url');
+  const key = localStorage.getItem('cf_sb_key');
+  const pill = $('syncStatus');
+  if(url && key){
+    pill.textContent = 'Supabase listo';
+    pill.classList.add('cloud');
+  } else {
+    pill.textContent = `${movimientos.length} mov. cargados`;
+    pill.classList.remove('cloud');
+  }
+}
+
+$('saveSbBtn').addEventListener('click', ()=>{
+  const url = $('sbUrlInput').value.trim();
+  const key = $('sbKeyInput').value.trim();
+  localStorage.setItem('cf_sb_url', url);
+  localStorage.setItem('cf_sb_key', key);
+  actualizarEstadoNube();
+  const msg = $('sbMsg');
+  msg.classList.remove('hidden');
+  msg.className = 'importMsg ok';
+  msg.textContent = url && key ? 'Claves guardadas. En el siguiente paso activamos la sincronización automática.' : 'Claves borradas (modo local).';
+});
+
+$('syncNowBtn').addEventListener('click', ()=>{
+  const url = localStorage.getItem('cf_sb_url');
+  const key = localStorage.getItem('cf_sb_key');
+  const msg = $('sbMsg');
+  msg.classList.remove('hidden');
+  if(!url || !key){
+    msg.className = 'importMsg err';
+    msg.textContent = 'Primero pega la Project URL y la Anon Key de Supabase.';
+  } else {
+    msg.className = 'importMsg ok';
+    msg.textContent = 'Conexión configurada. Avísame cuando tengas las tablas creadas y conectamos la lectura/escritura.';
+  }
+});
+
+function renderAjustes(){
+  const outEl = $('catsOutList'); outEl.innerHTML = '';
+  config.catsOut.forEach(c=>{
+    const row = document.createElement('div'); row.className='catrow';
+    row.innerHTML = `<div class="dot" style="background:${colorFor(c, config.catsOut)}"></div><span>${c}</span><button>Quitar</button>`;
+    row.querySelector('button').addEventListener('click', ()=>{ config.catsOut = config.catsOut.filter(x=>x!==c); guardarTodo(); renderAjustes(); });
+    outEl.appendChild(row);
+  });
+  const inEl = $('catsInList'); inEl.innerHTML = '';
+  config.catsIn.forEach(c=>{
+    const row = document.createElement('div'); row.className='catrow';
+    row.innerHTML = `<div class="dot" style="background:${colorFor(c, config.catsIn)}"></div><span>${c}</span><button>Quitar</button>`;
+    row.querySelector('button').addEventListener('click', ()=>{ config.catsIn = config.catsIn.filter(x=>x!==c); guardarTodo(); renderAjustes(); });
+    inEl.appendChild(row);
+  });
+}
+$('addCatOut').addEventListener('click', ()=>{ const v=$('newCatOut').value.trim(); if(v && !config.catsOut.includes(v)){ config.catsOut.push(v); $('newCatOut').value=''; guardarTodo(); renderAjustes(); } });
+$('addCatIn').addEventListener('click', ()=>{ const v=$('newCatIn').value.trim(); if(v && !config.catsIn.includes(v)){ config.catsIn.push(v); $('newCatIn').value=''; guardarTodo(); renderAjustes(); } });
+
+$('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify({config, movimientos, ahorro, cierres, cierresAnuales, ahorroInicial}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `control-financiero-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+});
+
+/* ---------- IMPORTAR JSON ---------- */
+$('importBtn').addEventListener('click', ()=> $('importFile').click());
+$('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const data = JSON.parse(ev.target.result);
+      let añadidosMov = 0, añadidosAh = 0, añadidosCierres = 0;
+
+      if(Array.isArray(data.movimientos)){
+        const idsExistentes = new Set(movimientos.map(m=>m.id));
+        data.movimientos.forEach(m=>{
+          if(!idsExistentes.has(m.id)){
+            movimientos.push(normalizarMovimiento(m));
+            idsExistentes.add(m.id);
+            añadidosMov++;
+          }
+        });
+      }
+      if(Array.isArray(data.ahorro)){
+        const idsExistentes = new Set(ahorro.map(a=>a.id));
+        data.ahorro.forEach(a=>{
+          if(!idsExistentes.has(a.id)){
+            ahorro.push({ ...a, monto: round2(a.monto) });
+            idsExistentes.add(a.id);
+            añadidosAh++;
+          }
+        });
+      }
+      if(Array.isArray(data.cierres)){
+        const cierresNormalizados = normalizarCierres(data.cierres);
+        const mesesExistentes = new Set(cierres.map(c=>c.mes));
+        cierresNormalizados.forEach(c=>{
+          if(!mesesExistentes.has(c.mes)){
+            cierres.push(c);
+            mesesExistentes.add(c.mes);
+            añadidosCierres++;
+          }
+        });
+      }
+      if(Array.isArray(data.cierresAnuales)){
+        const añosExistentes = new Set(cierresAnuales.map(c=>c.año));
+        data.cierresAnuales.forEach(c=>{
+          if(!añosExistentes.has(c.año)){
+            cierresAnuales.push({ ...c, total: round2(c.total) });
+            añosExistentes.add(c.año);
+          }
+        });
+      }
+      if(data.config){
+        if(Array.isArray(data.config.catsOut)) data.config.catsOut.forEach(c=>{ if(!config.catsOut.includes(c)) config.catsOut.push(c); });
+        if(Array.isArray(data.config.catsIn)) data.config.catsIn.forEach(c=>{ if(!config.catsIn.includes(c)) config.catsIn.push(c); });
+      }
+      if(ahorroInicial === 0 && typeof data.ahorroInicial === 'number' && data.ahorroInicial > 0){
+        ahorroInicial = round2(data.ahorroInicial);
+        $('ahorroInicialInput').value = ahorroInicial.toFixed(2);
+      }
+
+      guardarTodo(); actualizarEstadoNube();
+      renderMov(); renderAhorro(); renderAjustes(); renderComparativa();
+
+      const msg = $('importMsg');
+      msg.classList.remove('hidden');
+      msg.className = 'importMsg ok';
+      msg.textContent = `Importado: ${añadidosMov} movimientos, ${añadidosAh} de ahorro, ${añadidosCierres} cierres nuevos.`;
+    } catch(err){
+      const msg = $('importMsg');
+      msg.classList.remove('hidden');
+      msg.className = 'importMsg err';
+      msg.textContent = 'No se pudo leer el archivo. Asegúrate de que es un JSON exportado desde esta app.';
+    }
+    $('importFile').value = '';
+  };
+  reader.readAsText(file);
+});
+
+$('resetBtn').addEventListener('click', ()=>{
+  if(confirm('¿Restaurar los datos originales del backup cargado (10/12/2026)?')){
+    config = JSON.parse(JSON.stringify(INITIAL_BACKUP.config));
+    movimientos = INITIAL_BACKUP.movimientos.map(normalizarMovimiento);
+    ahorro = INITIAL_BACKUP.ahorro.map(a => ({ ...a, monto: round2(a.monto) }));
+    cierres = normalizarCierres(INITIAL_BACKUP.cierres);
+    cierresAnuales = INITIAL_BACKUP.cierresAnuales.map(c => ({ ...c, total: round2(c.total) }));
+    ahorroInicial = round2(INITIAL_BACKUP.ahorroInicial);
+    $('ahorroInicialInput').value = ahorroInicial ? ahorroInicial.toFixed(2) : '';
+    guardarTodo(); actualizarEstadoNube(); renderMov(); renderAhorro(); renderAjustes(); renderComparativa();
+  }
+});
+
+actualizarEstadoNube();
+renderMov();
+renderAhorro();
+</script>
+</body>
+</html>
