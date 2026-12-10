@@ -1091,45 +1091,279 @@ $('addSlotBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- AJUSTES Y CONFIG SUPABASE ---------- */
-$('sbUrlInput').value = localStorage.getItem('cf_sb_url') || '';
-$('sbKeyInput').value = localStorage.getItem('cf_sb_key') || '';
+const DEFAULT_SB_URL = "https://uuycziukfokdiijerqvo.supabase.co";
+const DEFAULT_SB_KEY = "sb_publishable_rMCEcwb03772Ij6nmmYg7w_4JNFC9jY";
 
-function actualizarEstadoNube(){
-  const url = localStorage.getItem('cf_sb_url');
-  const key = localStorage.getItem('cf_sb_key');
+if (!localStorage.getItem('cf_sb_url')) localStorage.setItem('cf_sb_url', DEFAULT_SB_URL);
+if (!localStorage.getItem('cf_sb_key')) localStorage.setItem('cf_sb_key', DEFAULT_SB_KEY);
+
+$('sbUrlInput').value = localStorage.getItem('cf_sb_url') || DEFAULT_SB_URL;
+$('sbKeyInput').value = localStorage.getItem('cf_sb_key') || DEFAULT_SB_KEY;
+
+let syncTimer = null;
+let syncingNow = false;
+
+function getSbConfig() {
+  const url = (localStorage.getItem('cf_sb_url') || DEFAULT_SB_URL).trim().replace(/\/+$/, '');
+  const key = (localStorage.getItem('cf_sb_key') || DEFAULT_SB_KEY).trim();
+  return { url, key, ready: Boolean(url && key) };
+}
+
+function actualizarEstadoNube(customText = null, customMode = null) {
+  const { ready } = getSbConfig();
   const pill = $('syncStatus');
-  if(url && key){
-    pill.textContent = 'Supabase listo';
+  pill.classList.remove('cloud');
+  if (customText) {
+    pill.textContent = customText;
+    if (customMode === 'cloud') pill.classList.add('cloud');
+    return;
+  }
+  if (ready) {
+    pill.textContent = 'Nube activa · Supabase';
     pill.classList.add('cloud');
   } else {
-    pill.textContent = `${movimientos.length} mov. cargados`;
-    pill.classList.remove('cloud');
+    pill.textContent = `${movimientos.length} mov. locales`;
   }
 }
 
-$('saveSbBtn').addEventListener('click', ()=>{
+async function sbReq(path, method = 'GET', body = null) {
+  const { url, key, ready } = getSbConfig();
+  if (!ready) throw new Error('Falta configurar Supabase URL o Key.');
+  const headers = {
+    'apikey': key,
+    'Authorization': `Bearer ${key}`,
+    'Content-Type': 'application/json'
+  };
+  if (method === 'POST') {
+    headers['Prefer'] = 'resolution=merge-duplicates,return=representation';
+  } else if (method === 'PATCH') {
+    headers['Prefer'] = 'return=representation';
+  }
+  const res = await fetch(`${url}/rest/v1/${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : null
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Supabase (${res.status}): ${errText || res.statusText}`);
+  }
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+async function reemplazarTabla(table, rows) {
+  await sbReq(`${table}?id=gte.0`, 'DELETE');
+  if (rows.length > 0) {
+    const chunkSize = 200;
+    for (let i = 0; i < rows.length; i += chunkSize) {
+      await sbReq(table, 'POST', rows.slice(i, i + chunkSize));
+    }
+  }
+}
+
+async function pushEstadoToSupabase() {
+  const { ready } = getSbConfig();
+  if (!ready || syncingNow) return;
+  syncingNow = true;
+  actualizarEstadoNube('Guardando en nube...', null);
+  try {
+    const movRows = movimientos.map(m => ({
+      id: Number(m.id),
+      tipo: m.tipo,
+      monto: round2(m.monto),
+      categoria: m.categoria,
+      quien: m.quien || 'Ambos',
+      nota: m.nota || '',
+      fecha: m.fecha
+    }));
+    const ahRows = ahorro.map(a => ({
+      id: Number(a.id),
+      tipo: a.tipo,
+      monto: round2(a.monto),
+      nota: a.nota || '',
+      fecha: a.fecha
+    }));
+    const cierreRows = cierres.map(c => ({
+      mes: c.mes,
+      valor: round2(c.valor)
+    }));
+    const anualRows = cierresAnuales.map(c => ({
+      anio: Number(c.año ?? c.anio),
+      total: round2(c.total)
+    }));
+
+    await reemplazarTabla('cf_movimientos', movRows);
+    await reemplazarTabla('cf_ahorro', ahRows);
+
+    await sbReq('cf_cierres?mes=neq.__none__', 'DELETE');
+    if (cierreRows.length > 0) await sbReq('cf_cierres', 'POST', cierreRows);
+
+    await sbReq('cf_cierres_anuales?anio=gte.0', 'DELETE');
+    if (anualRows.length > 0) await sbReq('cf_cierres_anuales', 'POST', anualRows);
+
+    await sbReq('cf_estado', 'POST', [
+      { clave: 'config', valor: config },
+      { clave: 'ahorroInicial', valor: round2(ahorroInicial) }
+    ]);
+
+    actualizarEstadoNube('Sincronizado ✓', 'cloud');
+    return true;
+  } catch (err) {
+    console.error(err);
+    actualizarEstadoNube('Sin conexión nube', null);
+    return false;
+  } finally {
+    syncingNow = false;
+  }
+}
+
+async function pullEstadoFromSupabase(seedIfEmpty = true) {
+  const { ready } = getSbConfig();
+  if (!ready) return { ok: false, error: 'Faltan credenciales.' };
+  syncingNow = true;
+  actualizarEstadoNube('Cargando nube...', null);
+  try {
+    const [remoteMov, remoteAh, remoteCierres, remoteAnual, remoteEstado] = await Promise.all([
+      sbReq('cf_movimientos?select=*&order=fecha.desc,id.desc'),
+      sbReq('cf_ahorro?select=*&order=fecha.desc,id.desc'),
+      sbReq('cf_cierres?select=*&order=mes.asc'),
+      sbReq('cf_cierres_anuales?select=*&order=anio.asc'),
+      sbReq('cf_estado?select=*')
+    ]);
+
+    const hasRemoteData =
+      (Array.isArray(remoteMov) && remoteMov.length > 0) ||
+      (Array.isArray(remoteAh) && remoteAh.length > 0) ||
+      (Array.isArray(remoteCierres) && remoteCierres.length > 0) ||
+      (Array.isArray(remoteEstado) && remoteEstado.length > 0);
+
+    if (!hasRemoteData && seedIfEmpty) {
+      syncingNow = false;
+      const pushed = await pushEstadoToSupabase();
+      return { ok: pushed, seeded: pushed, error: pushed ? null : 'No se pudieron subir los datos iniciales.' };
+    }
+
+    if (Array.isArray(remoteMov)) {
+      movimientos = remoteMov.map(m => normalizarMovimiento({
+        id: Number(m.id),
+        tipo: m.tipo,
+        monto: round2(m.monto),
+        categoria: m.categoria,
+        quien: m.quien || 'Ambos',
+        nota: m.nota || '',
+        fecha: String(m.fecha).slice(0, 10)
+      }));
+    }
+
+    if (Array.isArray(remoteAh)) {
+      ahorro = remoteAh.map(a => ({
+        id: Number(a.id),
+        tipo: a.tipo,
+        monto: round2(a.monto),
+        nota: a.nota || '',
+        fecha: String(a.fecha).slice(0, 10)
+      }));
+    }
+
+    if (Array.isArray(remoteCierres)) {
+      cierres = normalizarCierres(remoteCierres.map(c => ({ mes: c.mes, valor: round2(c.valor) })));
+    }
+
+    if (Array.isArray(remoteAnual)) {
+      cierresAnuales = remoteAnual.map(c => ({ año: Number(c.anio), total: round2(c.total) }));
+    }
+
+    if (Array.isArray(remoteEstado)) {
+      const cfgRow = remoteEstado.find(r => r.clave === 'config');
+      if (cfgRow && cfgRow.valor) {
+        config = {
+          catsOut: Array.isArray(cfgRow.valor.catsOut) ? cfgRow.valor.catsOut : config.catsOut,
+          catsIn: Array.isArray(cfgRow.valor.catsIn) ? cfgRow.valor.catsIn : config.catsIn
+        };
+      }
+      const iniRow = remoteEstado.find(r => r.clave === 'ahorroInicial');
+      if (iniRow && iniRow.valor !== undefined) {
+        ahorroInicial = round2(iniRow.valor);
+        $('ahorroInicialInput').value = ahorroInicial ? ahorroInicial.toFixed(2) : '';
+      }
+    }
+
+    localStorage.setItem('cf_config', JSON.stringify(config));
+    localStorage.setItem('cf_movimientos', JSON.stringify(movimientos));
+    localStorage.setItem('cf_ahorro', JSON.stringify(ahorro));
+    localStorage.setItem('cf_cierres', JSON.stringify(cierres));
+    localStorage.setItem('cf_cierres_anuales', JSON.stringify(cierresAnuales));
+    localStorage.setItem('cf_ahorro_inicial', String(ahorroInicial));
+
+    renderMov();
+    renderAhorro();
+    renderAjustes();
+    renderComparativa();
+    actualizarEstadoNube('Sincronizado ✓', 'cloud');
+    return { ok: true, seeded: false };
+  } catch (err) {
+    console.error(err);
+    actualizarEstadoNube('Modo local', null);
+    return { ok: false, error: err.message };
+  } finally {
+    syncingNow = false;
+  }
+}
+
+function programarSyncNube() {
+  const { ready } = getSbConfig();
+  if (!ready) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { pushEstadoToSupabase(); }, 350);
+}
+
+const _guardarTodoLocal = guardarTodo;
+guardarTodo = function() {
+  _guardarTodoLocal();
+  programarSyncNube();
+};
+
+$('saveSbBtn').addEventListener('click', async () => {
   const url = $('sbUrlInput').value.trim();
   const key = $('sbKeyInput').value.trim();
   localStorage.setItem('cf_sb_url', url);
   localStorage.setItem('cf_sb_key', key);
-  actualizarEstadoNube();
+  const msg = $('sbMsg');
+  msg.classList.remove('hidden');
+  if (!url || !key) {
+    actualizarEstadoNube(null, null);
+    msg.className = 'importMsg err';
+    msg.textContent = 'Claves borradas. La app funcionará solo en este dispositivo.';
+    return;
+  }
+  msg.className = 'importMsg ok';
+  msg.textContent = 'Claves guardadas. Conectando con Supabase...';
+  const res = await pullEstadoFromSupabase(true);
+  if (res.ok) {
+    msg.textContent = res.seeded
+      ? 'Conectado y subido el historial completo a Supabase ✓'
+      : 'Conectado y sincronizado con Supabase ✓';
+  } else {
+    msg.className = 'importMsg err';
+    msg.textContent = `Error al conectar: ${res.error}`;
+  }
+});
+
+$('syncNowBtn').addEventListener('click', async () => {
   const msg = $('sbMsg');
   msg.classList.remove('hidden');
   msg.className = 'importMsg ok';
-  msg.textContent = url && key ? 'Claves guardadas. En el siguiente paso activamos la sincronización automática.' : 'Claves borradas (modo local).';
-});
-
-$('syncNowBtn').addEventListener('click', ()=>{
-  const url = localStorage.getItem('cf_sb_url');
-  const key = localStorage.getItem('cf_sb_key');
-  const msg = $('sbMsg');
-  msg.classList.remove('hidden');
-  if(!url || !key){
-    msg.className = 'importMsg err';
-    msg.textContent = 'Primero pega la Project URL y la Anon Key de Supabase.';
-  } else {
+  msg.textContent = 'Sincronizando con Supabase...';
+  const res = await pullEstadoFromSupabase(true);
+  if (res.ok) {
     msg.className = 'importMsg ok';
-    msg.textContent = 'Conexión configurada. Avísame cuando tengas las tablas creadas y conectamos la lectura/escritura.';
+    msg.textContent = res.seeded
+      ? 'Tablas vacías: se ha subido todo vuestro historial a Supabase ✓'
+      : 'Sincronización completada con Supabase ✓';
+  } else {
+    msg.className = 'importMsg err';
+    msg.textContent = `No se pudo sincronizar: ${res.error}`;
   }
 });
 
@@ -1252,6 +1486,7 @@ $('resetBtn').addEventListener('click', ()=>{
 actualizarEstadoNube();
 renderMov();
 renderAhorro();
+pullEstadoFromSupabase(true);
 </script>
 </body>
 </html>
